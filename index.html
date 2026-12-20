@@ -62,6 +62,7 @@
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
     .btn-soft { background: var(--primary-light); color: var(--primary); }
+    .btn-amber { background: #fef3c7; color: #92400e; }
     .btn-danger { background: #fee2e2; color: var(--danger); }
     .btn-sm { padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; }
     .btn-block { width: 100%; }
@@ -90,14 +91,6 @@
     textarea { min-height: 76px; resize: vertical; }
     label { display: block; font-size: 0.82rem; color: var(--muted); margin: 10px 0 4px; font-weight: 600; }
 
-    .inline-check {
-      display: inline-flex; align-items: center; gap: 6px;
-      margin: 8px 0 0; font-size: 0.82rem; color: #1f2937; font-weight: 500; cursor: pointer;
-    }
-    .inline-check input[type="checkbox"] {
-      width: 16px; height: 16px; margin: 0; accent-color: var(--primary);
-    }
-
     /* Ingredient Picker Rows (Recipe Form) */
     .ing-hint { font-size: 0.76rem; color: var(--muted); margin: 0 0 8px; }
     .ing-rows-wrap { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
@@ -125,6 +118,12 @@
     .dish-slot { font-size: 0.75rem; color: var(--muted); margin-right: 6px; }
 
     /* Shopping List */
+    .shop-summary-bar {
+      display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+      font-size: 0.8rem; color: #374151; margin-bottom: 10px;
+      padding: 8px 12px; background: var(--primary-light);
+      border: 1px solid #c6e2d1; border-radius: 10px;
+    }
     .shop-group-title {
       font-size: 0.88rem; font-weight: 700; color: var(--primary);
       margin: 14px 0 6px; display: flex; justify-content: space-between;
@@ -135,16 +134,36 @@
     }
     .shop-item.checked { opacity: 0.55; }
     .shop-item.checked .shop-name { text-decoration: line-through; }
+    .shop-item.covered {
+      background: #f8faf9; border-style: dashed; border-color: #b7d7c5;
+    }
     .shop-main { display: flex; align-items: center; gap: 10px; }
     .shop-main input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--primary); margin: 0; }
+    .shop-amt-col { text-align: right; white-space: nowrap; }
+    .shop-amt-buy { font-size: 0.96rem; font-weight: 700; color: var(--primary); }
+    .shop-amt-sub { font-size: 0.72rem; color: var(--muted); margin-top: 1px; }
     .shop-storage-box {
       margin-top: 8px; padding: 8px 10px; background: #f8faf9;
       border-left: 3px solid var(--primary); border-radius: 6px;
       font-size: 0.82rem; color: #374151; line-height: 1.45;
     }
     .shop-actions-bar {
-      display: flex; gap: 6px; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
     }
+    .stock-details {
+      margin-top: 14px; background: #fff; border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px;
+    }
+    .stock-details summary {
+      cursor: pointer; font-size: 0.86rem; font-weight: 700; color: var(--primary);
+      list-style: none; display: flex; justify-content: space-between; align-items: center;
+    }
+    .stock-details summary::-webkit-details-marker { display: none; }
+    .stock-mini-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 7px 0; border-top: 1px solid #f3f4f6; font-size: 0.85rem;
+    }
+    .stock-mini-row:first-of-type { margin-top: 8px; }
 
     /* Inventory */
     .inv-summary {
@@ -228,14 +247,10 @@
       <div class="row">
         <div>
           <strong style="color: var(--primary);">週日備餐一鍵彙整</strong>
-          <div style="font-size: 0.8rem; color: #374151; margin-top: 2px;">自動加總食材並帶入對應保存方式</div>
+          <div style="font-size: 0.8rem; color: #374151; margin-top: 2px;">彙整本週食材，採買清單自動扣除剩餘庫存</div>
         </div>
         <button class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="generateShoppingList()">⚡ 產生清單</button>
       </div>
-      <label class="inline-check">
-        <input type="checkbox" id="deduct-inv" checked />
-        產生時自動扣除「食材庫存」現有數量
-      </label>
     </div>
     <div id="plan-list"></div>
   </section>
@@ -250,11 +265,9 @@
       </div>
       <div class="shop-actions-bar">
         <button class="btn btn-primary btn-sm" onclick="addManualItem()">＋ 加入清單</button>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="btn btn-soft btn-sm" onclick="importCheckedToInventory()">📥 已購轉庫存</button>
-          <button class="btn btn-soft btn-sm" onclick="toggleAllStorageHints()">🧊 保存提示</button>
-          <button class="btn btn-danger btn-sm" onclick="clearCheckedItems()">清空已購</button>
-        </div>
+        <button class="btn btn-soft btn-sm" onclick="importCheckedToInventory()">📥 已購轉庫存</button>
+        <button class="btn btn-soft btn-sm" onclick="toggleAllStorageHints()">🧊 保存提示</button>
+        <button class="btn btn-danger btn-sm" onclick="clearCheckedItems()">清空已購</button>
       </div>
     </div>
     <div id="shopping-list"></div>
@@ -266,6 +279,7 @@
     <div class="row" style="margin-bottom:10px;">
       <input id="inv-search" placeholder="搜尋庫存食材或備註..." oninput="renderInventory()" />
       <button class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="openInventoryForm()">＋ 新增</button>
+      <button class="btn btn-danger btn-sm" style="white-space:nowrap;" onclick="clearAllInventory()">🗑️ 清空庫存</button>
     </div>
     <div class="pills" id="inv-filter-pills"></div>
     <div id="inv-list"></div>
@@ -432,7 +446,7 @@
     }
   }
 
-  async function postAction(payload, loadingMsg = '儲存中...') {
+  async function postAction(payload, loadingMsg = '儲存中...', successMsg = '更新完成') {
     const url = getApiUrl();
     if (!url) {
       openSettingsModal();
@@ -461,7 +475,7 @@
       if (data.status === 'ok') {
         saveCache(data);
         renderAll();
-        toast('更新完成');
+        toast(data.actionMessage || successMsg, data.actionMessage ? 3000 : 2200);
         return data;
       } else {
         toast('錯誤：' + data.message, 3500);
@@ -495,7 +509,114 @@
     return state.recipes.find(r => r.id === id);
   }
 
-  // ====== 日期與保存規則共用工具 ======
+  // ====== 日期、單位正規化與即時庫存扣減引擎 ======
+  function round2(n) {
+    return Math.round((Number(n) || 0) * 100) / 100;
+  }
+
+  function normalizeUnit(u) {
+    const s = String(u || '').trim().toLowerCase();
+    if (s === 'g' || s === 'gm' || s === '公克' || s === '克') return '克';
+    if (s === 'kg' || s === '公斤') return '公斤';
+    if (s === 'ml' || s === 'cc' || s === 'c.c.' || s === '毫升') return '毫升';
+    if (s === '個' || s === '顆') return '顆';
+    return s || '份';
+  }
+
+  function getCanonicalKey(name) {
+    const n = String(name || '').trim();
+    const rule = findStorageRuleByName(n);
+    return rule ? String(rule.keyword || '').trim() : n;
+  }
+
+  /**
+   * 即時計算採買清單每一項的：原需求量、尚有庫存量、扣除庫存後的淨需採購量
+   * 完全自動即時計算，不修改原始庫存，也不需按額外按鈕。
+   */
+  function computeShoppingWithInventory() {
+    const pool = state.inventory
+      .map(inv => ({
+        id: inv.id,
+        name: String(inv.item_name || '').trim(),
+        canon: getCanonicalKey(inv.item_name),
+        normUnit: normalizeUnit(inv.unit),
+        unit: inv.unit || '份',
+        totalAmount: round2(parseFloat(inv.amount) || 0),
+        remaining: round2(parseFloat(inv.amount) || 0),
+        storage_zone: inv.storage_zone || '',
+        expiry_date: inv.expiry_date || '',
+        used: false
+      }))
+      .filter(p => p.name && p.totalAmount > 0);
+
+    const toBuyItems = [];
+    const coveredItems = [];
+
+    state.shoppingList.forEach(item => {
+      const rawAmount = round2(parseFloat(item.amount) || 0);
+      const targetName = String(item.item_name || '').trim();
+      const targetCanon = getCanonicalKey(targetName);
+      const targetNormUnit = normalizeUnit(item.unit);
+
+      // 找出同單位可扣除的庫存（優先完全同名，其次保存庫關鍵字相同）
+      const matchedPool = pool.filter(p =>
+        p.normUnit === targetNormUnit &&
+        (p.name === targetName || p.canon === targetCanon)
+      );
+
+      // 紀錄此食材當下尚可分配的總庫存量（用來顯示「尚有庫存 XX」）
+      const stockAvailable = round2(matchedPool.reduce((sum, p) => sum + p.remaining, 0));
+      const stockUnit = matchedPool.length ? matchedPool[0].unit : item.unit;
+
+      // 依序從庫存池扣減
+      let needed = rawAmount;
+      let deducted = 0;
+      const orderedPool = [
+        ...matchedPool.filter(p => p.name === targetName),
+        ...matchedPool.filter(p => p.name !== targetName)
+      ];
+      orderedPool.forEach(p => {
+        if (needed <= 0 || p.remaining <= 0) return;
+        const take = Math.min(needed, p.remaining);
+        needed = round2(needed - take);
+        p.remaining = round2(p.remaining - take);
+        deducted = round2(deducted + take);
+        p.used = true;
+      });
+
+      // 若單位不同但食材同名/同關鍵字，也列出提醒（不扣減但顯示尚有庫存）
+      const diffUnitMatches = pool.filter(p =>
+        p.normUnit !== targetNormUnit &&
+        (p.name === targetName || p.canon === targetCanon)
+      );
+      diffUnitMatches.forEach(p => { p.used = true; });
+      const diffUnitSummary = diffUnitMatches.length
+        ? diffUnitMatches.map(p => `${p.totalAmount} ${p.unit}`).join(' + ')
+        : '';
+
+      const enriched = {
+        ...item,
+        rawAmount,
+        netAmount: needed,
+        deducted,
+        stockAvailable,
+        stockUnit,
+        diffUnitSummary
+      };
+
+      if (needed > 0) {
+        toBuyItems.push(enriched);
+      } else {
+        coveredItems.push(enriched);
+      }
+    });
+
+    // 冰箱內其他尚有庫存、未出現在本週清單中的食材
+    const otherStockItems = pool.filter(p => !p.used && p.totalAmount > 0);
+
+    return { toBuyItems, coveredItems, otherStockItems };
+  }
+
   function getTodayStr() {
     const d = new Date();
     const y = d.getFullYear();
@@ -813,69 +934,138 @@
   }
 
   async function generateShoppingList() {
-    const deductInventory = Boolean(document.getElementById('deduct-inv')?.checked);
-    await postAction(
-      { action: 'generateShoppingList', deductInventory },
-      deductInventory ? '正在彙整採買並扣除庫存...' : '正在彙整採買與保存方式...'
-    );
+    await postAction({ action: 'generateShoppingList' }, '正在彙整本週食材與保存方式...');
     switchTab('shopping');
   }
 
-  // ====== 2. 採買清單渲染 ======
+  // ====== 2. 採買清單渲染（自動即時扣除剩餘庫存並顯示尚有庫存量） ======
   function renderShopping() {
     const el = document.getElementById('shopping-list');
-    if (!state.shoppingList.length) {
+    const { toBuyItems, coveredItems, otherStockItems } = computeShoppingWithInventory();
+
+    if (!state.shoppingList.length && !otherStockItems.length) {
       el.innerHTML = '<div class="empty-tip">採買清單目前是空的，請回「本週菜單」點擊 ⚡ 產生清單</div>';
       return;
     }
 
-    const groups = {};
-    state.shoppingList.forEach(item => {
-      const cat = item.category || '乾貨/其他';
-      if (!groups[cat]) groups[cat] = [];
-      groups[cat].push(item);
-    });
+    const uncheckedBuyCount = toBuyItems.filter(i => !isTrue(i.checked)).length;
+    const summaryHtml = state.shoppingList.length ? `
+      <div class="shop-summary-bar">
+        <span>🛒 待採購 <strong>${uncheckedBuyCount}</strong> 項</span>
+        <span>｜</span>
+        <span>✅ 庫存已足 <strong>${coveredItems.length}</strong> 項</span>
+        <span style="margin-left:auto; font-size:0.74rem; color:var(--primary);">已自動扣除剩餘庫存</span>
+      </div>
+    ` : '';
 
-    const sortedCats = Object.keys(groups).sort((a, b) => {
-      const ia = CAT_ORDER.indexOf(a), ib = CAT_ORDER.indexOf(b);
-      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-    });
+    // 1. 尚需採購項目（依分類分組）
+    let buyHtml = '';
+    if (toBuyItems.length) {
+      const groups = {};
+      toBuyItems.forEach(item => {
+        const cat = item.category || '乾貨/其他';
+        if (!groups[cat]) groups[cat] = [];
+        groups[cat].push(item);
+      });
 
-    el.innerHTML = sortedCats.map(cat => {
-      const items = groups[cat].sort((a, b) => Number(isTrue(a.checked)) - Number(isTrue(b.checked)));
-      return `
-        <div class="shop-group-title">
-          <span>${esc(cat)}</span>
-          <span style="font-weight:400; color:var(--muted);">${items.filter(i => !isTrue(i.checked)).length}/${items.length} 待買</span>
-        </div>
-        ${items.map(item => {
-          const checked = isTrue(item.checked);
-          const daysBadge = item.max_days ? `<span class="badge ${Number(item.max_days) <= 3 ? 'badge-red' : 'badge-green'}">約 ${esc(item.max_days)} 天</span>` : '';
-          return `
-            <div class="shop-item ${checked ? 'checked' : ''}">
-              <div class="shop-main">
-                <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCheck('${esc(item.id)}', this.checked)" />
-                <div style="flex:1;">
-                  <div class="row">
-                    <span class="shop-name" style="font-weight:600;">${esc(item.item_name)}</span>
-                    <strong>${esc(item.amount)} ${esc(item.unit)}</strong>
-                  </div>
-                  <div style="margin-top:4px; display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-                    ${item.storage_zone ? `<span class="badge badge-blue">🧊 ${esc(item.storage_zone)}</span>` : ''}
-                    ${daysBadge}
+      const sortedCats = Object.keys(groups).sort((a, b) => {
+        const ia = CAT_ORDER.indexOf(a), ib = CAT_ORDER.indexOf(b);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+
+      buyHtml = sortedCats.map(cat => {
+        const items = groups[cat].sort((a, b) => Number(isTrue(a.checked)) - Number(isTrue(b.checked)));
+        return `
+          <div class="shop-group-title">
+            <span>${esc(cat)}</span>
+            <span style="font-weight:400; color:var(--muted);">${items.filter(i => !isTrue(i.checked)).length}/${items.length} 待買</span>
+          </div>
+          ${items.map(item => {
+            const checked = isTrue(item.checked);
+            const daysBadge = item.max_days ? `<span class="badge ${Number(item.max_days) <= 3 ? 'badge-red' : 'badge-green'}">約 ${esc(item.max_days)} 天</span>` : '';
+            const stockBadge = item.deducted > 0
+              ? `<span class="badge badge-amber">📦 尚有庫存 ${esc(item.stockAvailable)} ${esc(item.stockUnit)}</span>`
+              : (item.diffUnitSummary ? `<span class="badge badge-amber">📦 尚有庫存 ${esc(item.diffUnitSummary)}（單位不同）</span>` : '');
+            const rawHint = item.deducted > 0
+              ? `<div class="shop-amt-sub">原需 ${esc(item.rawAmount)} ${esc(item.unit)}</div>`
+              : '';
+
+            return `
+              <div class="shop-item ${checked ? 'checked' : ''}">
+                <div class="shop-main">
+                  <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCheck('${esc(item.id)}', this.checked)" />
+                  <div style="flex:1;">
+                    <div class="row" style="align-items:flex-start;">
+                      <span class="shop-name" style="font-weight:600;">${esc(item.item_name)}</span>
+                      <div class="shop-amt-col">
+                        <div class="shop-amt-buy">需買 ${esc(item.netAmount)} ${esc(item.unit)}</div>
+                        ${rawHint}
+                      </div>
+                    </div>
+                    <div style="margin-top:4px; display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                      ${item.storage_zone ? `<span class="badge badge-blue">🧊 ${esc(item.storage_zone)}</span>` : ''}
+                      ${daysBadge}
+                      ${stockBadge}
+                    </div>
                   </div>
                 </div>
+                ${state.showStorageHints && item.storage_method ? `
+                  <div class="shop-storage-box">
+                    <strong>保存方式：</strong>${esc(item.storage_method)}
+                  </div>
+                ` : ''}
               </div>
-              ${state.showStorageHints && item.storage_method ? `
-                <div class="shop-storage-box">
-                  <strong>保存方式：</strong>${esc(item.storage_method)}
-                </div>
-              ` : ''}
+            `;
+          }).join('')}
+        `;
+      }).join('');
+    } else if (state.shoppingList.length) {
+      buyHtml = '<div class="empty-tip" style="padding:18px 12px;">🎉 本週菜單所需食材庫存皆已足夠，無需額外採買！</div>';
+    }
+
+    // 2. 庫存已足夠（免採購）清單
+    const coveredHtml = coveredItems.length ? `
+      <div class="shop-group-title" style="margin-top:18px; color:#22543d;">
+        <span>✅ 庫存足夠，免採購</span>
+        <span style="font-weight:400; color:var(--muted);">${coveredItems.length} 項</span>
+      </div>
+      ${coveredItems.map(item => `
+        <div class="shop-item covered">
+          <div class="row" style="align-items:flex-start;">
+            <div>
+              <strong style="color:#1f2937;">${esc(item.item_name)}</strong>
+              <span class="badge badge-green" style="margin-left:6px;">免買</span>
             </div>
-          `;
-        }).join('')}
-      `;
-    }).join('');
+            <div class="shop-amt-col">
+              <div style="font-size:0.86rem; font-weight:700; color:#92400e;">尚有庫存 ${esc(item.stockAvailable)} ${esc(item.stockUnit)}</div>
+              <div class="shop-amt-sub">本週需 ${esc(item.rawAmount)} ${esc(item.unit)}</div>
+            </div>
+          </div>
+          ${item.storage_zone ? `<div style="margin-top:4px;"><span class="badge badge-blue">🧊 ${esc(item.storage_zone)}</span></div>` : ''}
+        </div>
+      `).join('')}
+    ` : '';
+
+    // 3. 冰箱其他尚有庫存食材（可摺疊參考）
+    const otherStockHtml = otherStockItems.length ? `
+      <details class="stock-details">
+        <summary>
+          <span>📦 其他尚有庫存的食材（${otherStockItems.length} 項）</span>
+          <span style="font-size:0.75rem; color:var(--muted); font-weight:400;">點擊展開 ▾</span>
+        </summary>
+        ${otherStockItems.map(p => `
+          <div class="stock-mini-row">
+            <div>
+              <strong>${esc(p.name)}</strong>
+              ${p.storage_zone ? `<span class="badge badge-blue" style="margin-left:6px;">${esc(p.storage_zone)}</span>` : ''}
+            </div>
+            <strong style="color:var(--primary);">${esc(p.totalAmount)} ${esc(p.unit)}</strong>
+          </div>
+        `).join('')}
+      </details>
+    ` : '';
+
+    el.innerHTML = summaryHtml + buyHtml + coveredHtml + otherStockHtml;
   }
 
   function toggleAllStorageHints() {
@@ -906,10 +1096,21 @@
   }
 
   async function importCheckedToInventory() {
-    const checkedCount = state.shoppingList.filter(i => isTrue(i.checked)).length;
-    if (!checkedCount) return toast('請先勾選已買好的食材');
-    if (!confirm(`將 ${checkedCount} 項已購食材轉入「食材庫存」，並從採買清單移除？`)) return;
-    const res = await postAction({ action: 'importCheckedToInventory' }, '正在轉入庫存...');
+    const { toBuyItems } = computeShoppingWithInventory();
+    const checkedBuyItems = toBuyItems.filter(i => isTrue(i.checked));
+    if (!checkedBuyItems.length) return toast('請先勾選已買好的食材');
+
+    if (!confirm(`將 ${checkedBuyItems.length} 項已購食材（依實際需採購量）轉入「食材庫存」，並從採買清單移除？`)) return;
+
+    const itemsPayload = checkedBuyItems.map(i => ({
+      id: i.id,
+      boughtAmount: i.netAmount
+    }));
+    const res = await postAction(
+      { action: 'importCheckedToInventory', items: itemsPayload },
+      '正在轉入庫存...',
+      '已轉入食材庫存'
+    );
     if (res) switchTab('inventory');
   }
 
@@ -1103,7 +1304,6 @@
     const name = sel.value;
     if (!name) return;
 
-    // 帶入預設單位（若數量尚未填）
     const amtEl = document.getElementById('inv-amt');
     if (!amtEl.value) {
       const guessed = guessDefaultUnit(name);
@@ -1113,7 +1313,6 @@
       }
     }
 
-    // 從食材保存庫帶入分類、分區與到期日
     const rule = findStorageRuleByName(name);
     if (rule) {
       if (CAT_ORDER.includes(rule.category)) document.getElementById('inv-cat').value = rule.category;
@@ -1172,6 +1371,12 @@
   async function deleteInventory(id, name) {
     if (!confirm(`確認「${name}」已用完並移出庫存？`)) return;
     await postAction({ action: 'deleteInventory', id }, '移出庫存中...');
+  }
+
+  async function clearAllInventory() {
+    if (!state.inventory.length) return toast('食材庫存目前已經是空的');
+    if (!confirm(`確定要一次清空所有 ${state.inventory.length} 項庫存嗎？此動作無法復原。`)) return;
+    await postAction({ action: 'clearAllInventory' }, '正在清空所有庫存...', '已清空所有庫存');
   }
 
   // ====== 4. 食譜庫渲染 ======
@@ -1277,7 +1482,7 @@
       </div>
 
       <label>食材清單</label>
-      <div class="ing-hint">選單自動同步自「食材保存」分頁，確保彙整採買清單與庫存扣減名稱一致</div>
+      <div class="ing-hint">選單自動同步自「食材保存」分頁，確保彙整採買清單與庫存自動扣減名稱一致</div>
       <div id="rc-ing-rows" class="ing-rows-wrap">
         ${initialRows.map(item => buildIngredientRowHtml(item)).join('')}
       </div>
