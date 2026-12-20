@@ -122,6 +122,16 @@
     .storage-meta { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
     .storage-detail { font-size: 0.86rem; line-height: 1.5; color: #374151; margin-top: 6px; }
 
+    /* Diagnostic Box */
+    .diag-box {
+      margin-top: 10px; padding: 10px; border-radius: 10px;
+      background: #f3f4f6; font-size: 0.78rem; line-height: 1.5;
+      color: #374151; word-break: break-all; display: none;
+    }
+    .diag-box.show { display: block; }
+    .diag-box.ok { background: #e7f3ec; color: #166534; }
+    .diag-box.err { background: #fee2e2; color: #991b1b; }
+
     /* Bottom Nav */
     nav.bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
@@ -151,7 +161,7 @@
       position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%);
       background: #111827; color: #fff; padding: 10px 16px; border-radius: 99px;
       font-size: 0.85rem; z-index: 100; opacity: 0; pointer-events: none;
-      transition: opacity 0.2s;
+      transition: opacity 0.2s; max-width: 90vw; text-align: center;
     }
     .toast.show { opacity: 1; }
     .empty-tip { text-align: center; color: var(--muted); padding: 28px 12px; font-size: 0.9rem; }
@@ -252,8 +262,21 @@
   // ====== 初始化 ======
   window.addEventListener('DOMContentLoaded', () => {
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js').then(reg => {
+        reg.update().catch(() => {});
+      }).catch(() => {});
     }
+
+    // 支援透過分享連結 ?api=https://... 自動帶入設定（省去手機手動複製貼上出錯）
+    const params = new URLSearchParams(window.location.search);
+    const paramApi = params.get('api');
+    if (paramApi && paramApi.startsWith('https://')) {
+      localStorage.setItem(STORAGE_KEY_API, normalizeGasUrl(paramApi));
+      const cleanUrl = window.location.origin + window.location.pathname;
+      window.history.replaceState({}, document.title, cleanUrl);
+      toast('已自動套用雲端連線網址');
+    }
+
     loadCache();
     renderAll();
 
@@ -264,8 +287,20 @@
     }
   });
 
+  function normalizeGasUrl(raw) {
+    let url = String(raw || '').trim().replace(/\s+/g, '');
+    // 自動移除不小心從瀏覽器複製到的多帳號路徑 /u/0/、/u/1/
+    url = url.replace(/\/macros\/u\/\d+\/s\//, '/macros/s/');
+    return url;
+  }
+
   function getApiUrl() {
-    return localStorage.getItem(STORAGE_KEY_API) || '';
+    return normalizeGasUrl(localStorage.getItem(STORAGE_KEY_API) || '');
+  }
+
+  function buildGetUrl(baseUrl) {
+    const sep = baseUrl.includes('?') ? '&' : '?';
+    return `${baseUrl}${sep}_t=${Date.now()}`;
   }
 
   function loadCache() {
@@ -293,14 +328,29 @@
     }));
   }
 
-  // ====== API 串接 ======
+  // ====== API 串接（針對手機瀏覽器修正 CORS / Cookie / 快取轉址問題） ======
   async function syncData(showMsg = false) {
     const url = getApiUrl();
     if (!url) return toast('請先於右上角 ⚙️ 設定 GAS 網址');
     if (showMsg) toast('同步資料中...');
+
     try {
-      const res = await fetch(url, { redirect: 'follow' });
-      const data = await res.json();
+      const res = await fetch(buildGetUrl(url), {
+        method: 'GET',
+        mode: 'cors',
+        credentials: 'omit',
+        redirect: 'follow',
+        cache: 'no-store'
+      });
+
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (_) {
+        throw new Error(`伺服器未回傳 JSON（HTTP ${res.status}），請點 ⚙️ 測試連線確認網址`);
+      }
+
       if (data.status === 'ok') {
         saveCache(data);
         renderAll();
@@ -309,7 +359,8 @@
         toast('同步失敗：' + (data.message || '未知錯誤'));
       }
     } catch (e) {
-      toast('離線中，顯示本機快取資料');
+      const reason = e && e.message ? e.message : String(e);
+      toast('同步失敗：' + reason, 3800);
     }
   }
 
@@ -323,21 +374,33 @@
     try {
       const res = await fetch(url, {
         method: 'POST',
+        mode: 'cors',
+        credentials: 'omit',
         redirect: 'follow',
+        cache: 'no-store',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
       });
-      const data = await res.json();
+
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (_) {
+        throw new Error(`回傳格式錯誤（HTTP ${res.status}）`);
+      }
+
       if (data.status === 'ok') {
         saveCache(data);
         renderAll();
         toast('更新完成');
         return data;
       } else {
-        toast('錯誤：' + data.message);
+        toast('錯誤：' + data.message, 3500);
       }
     } catch (e) {
-      toast('網路連線失敗，請稍後重試');
+      const reason = e && e.message ? e.message : String(e);
+      toast('寫入失敗：' + reason, 3800);
     }
     return null;
   }
@@ -365,7 +428,7 @@
   function renderPlan() {
     const el = document.getElementById('plan-list');
     if (!state.weeklyPlan.length) {
-      el.innerHTML = '<div class="empty-tip">尚未設定本週菜單，請先同步或檢查工作表</div>';
+      el.innerHTML = '<div class="empty-tip">尚未設定本週菜單，請點右上角 🔄 同步或 ⚙️ 檢查連線</div>';
       return;
     }
 
@@ -766,28 +829,97 @@
     await postAction({ action: 'deleteRecipe', id });
   }
 
-  // ====== 設定與共用工具 ======
+  // ====== 設定與連線診斷 ======
   function openSettingsModal() {
     openModal(`
       <h3 style="margin-top:0;">⚙️ 連線設定</h3>
       <label>Google Apps Script 網頁應用程式網址（/exec 結尾）</label>
       <input id="cfg-url" value="${esc(getApiUrl())}" placeholder="https://script.google.com/macros/s/.../exec" />
       <p style="font-size:0.8rem; color:var(--muted); line-height:1.5;">
-        網址僅儲存在你的手機瀏覽器本機，不會上傳至公開 GitHub 專案。
+        網址僅儲存在你的裝置本機，不會上傳至 GitHub。
       </p>
-      <div style="display:flex; gap:8px; margin-top:12px;">
+      <div style="display:flex; gap:8px; margin-top:10px;">
         <button class="btn btn-primary btn-block" onclick="saveSettings()">儲存並同步</button>
-        <button class="btn btn-outline" onclick="closeModal()">關閉</button>
+        <button class="btn btn-soft" style="white-space:nowrap;" onclick="testConnection()">🔍 測試連線</button>
       </div>
+      <div id="diag-box" class="diag-box"></div>
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button class="btn btn-outline btn-sm" style="flex:1;" onclick="copyQuickLink()">📋 複製手機免設定連結</button>
+        <button class="btn btn-danger btn-sm" onclick="resetPwaCache()">🧹 清快取重整</button>
+      </div>
+      <button class="btn btn-outline btn-block" style="margin-top:10px;" onclick="closeModal()">關閉</button>
     `);
   }
 
   function saveSettings() {
-    const url = document.getElementById('cfg-url').value.trim();
+    const url = normalizeGasUrl(document.getElementById('cfg-url').value);
     if (!url.startsWith('https://')) return toast('請輸入有效的 https:// 網址');
+    if (url.endsWith('/dev')) return toast('請貼上 /exec 結尾的正式部署網址，不要用 /dev', 3500);
     localStorage.setItem(STORAGE_KEY_API, url);
     closeModal();
     syncData(true);
+  }
+
+  async function testConnection() {
+    const box = document.getElementById('diag-box');
+    const url = normalizeGasUrl(document.getElementById('cfg-url').value);
+    box.className = 'diag-box show';
+    box.textContent = '測試連線中...';
+
+    if (!url.startsWith('https://')) {
+      box.className = 'diag-box show err';
+      box.textContent = '❌ 網址必須以 https:// 開頭';
+      return;
+    }
+
+    try {
+      const res = await fetch(buildGetUrl(url), {
+        method: 'GET',
+        mode: 'cors',
+        credentials: 'omit',
+        redirect: 'follow',
+        cache: 'no-store'
+      });
+      const text = await res.text();
+      let json = null;
+      try { json = JSON.parse(text); } catch (_) {}
+
+      if (json && json.status === 'ok') {
+        box.className = 'diag-box show ok';
+        box.innerHTML = `✅ 連線成功！（HTTP ${res.status}）<br>食譜 ${json.recipes?.length || 0} 筆、菜單 ${json.weeklyPlan?.length || 0} 天、保存指南 ${json.storageGuide?.length || 0} 筆。`;
+      } else {
+        box.className = 'diag-box show err';
+        box.textContent = `❌ HTTP ${res.status}，回傳非預期內容：${text.slice(0, 160)}`;
+      }
+    } catch (e) {
+      box.className = 'diag-box show err';
+      box.innerHTML = `❌ 請求被攔截或連線失敗：${esc(e.name || '')} ${esc(e.message || e)}<br>請確認不是在 LINE 內建瀏覽器開啟，且沒有開啟阻擋 script.googleusercontent.com 的廣告攔截器或 VPN。`;
+    }
+  }
+
+  async function copyQuickLink() {
+    const url = normalizeGasUrl(document.getElementById('cfg-url').value || getApiUrl());
+    if (!url.startsWith('https://')) return toast('請先填入有效的 GAS 網址');
+    const shareUrl = `${window.location.origin}${window.location.pathname}?api=${encodeURIComponent(url)}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast('已複製！用手機 Chrome/Safari 開啟即自動綁定', 3200);
+    } catch (_) {
+      prompt('請手動複製以下連結，用手機瀏覽器開啟：', shareUrl);
+    }
+  }
+
+  async function resetPwaCache() {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.unregister()));
+    }
+    toast('已清除快取，重新載入中...');
+    setTimeout(() => window.location.reload(), 600);
   }
 
   function openModal(html) {
@@ -799,12 +931,12 @@
   }
 
   let toastTimer;
-  function toast(msg) {
+  function toast(msg, duration = 2200) {
     const t = document.getElementById('toast');
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+    toastTimer = setTimeout(() => t.classList.remove('show'), duration);
   }
 
   function isTrue(val) {

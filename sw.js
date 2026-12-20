@@ -1,4 +1,4 @@
-const CACHE_NAME = 'meal-pwa-static-v1';
+const CACHE_NAME = 'meal-pwa-static-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -25,9 +25,19 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
-  if (event.request.url.includes('script.google.com')) return;
 
+  const url = new URL(event.request.url);
+  // 嚴格放行所有跨網域請求（包含 script.google.com 與轉址後的 script.googleusercontent.com）
+  if (url.origin !== self.location.origin) return;
+
+  // 同網域靜態檔採網路優先（有網路即更新，離線才讀快取）
   event.respondWith(
-    caches.match(event.request).then(cached => cached || fetch(event.request))
+    fetch(event.request)
+      .then(res => {
+        const clone = res.clone();
+        caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+        return res;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
