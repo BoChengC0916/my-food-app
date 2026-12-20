@@ -1,4 +1,4 @@
-const CACHE_NAME = 'meal-pwa-static-v2';
+const CACHE_NAME = 'meal-pwa-static-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -27,10 +27,8 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
-  // 嚴格放行所有跨網域請求（包含 script.google.com 與轉址後的 script.googleusercontent.com）
   if (url.origin !== self.location.origin) return;
 
-  // 同網域靜態檔採網路優先（有網路即更新，離線才讀快取）
   event.respondWith(
     fetch(event.request)
       .then(res => {

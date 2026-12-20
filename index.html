@@ -90,6 +90,34 @@
     textarea { min-height: 76px; resize: vertical; }
     label { display: block; font-size: 0.82rem; color: var(--muted); margin: 10px 0 4px; font-weight: 600; }
 
+    /* Ingredient Picker Rows (Recipe Form) */
+    .ing-hint {
+      font-size: 0.76rem; color: var(--muted); margin: 0 0 8px;
+    }
+    .ing-rows-wrap {
+      display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px;
+    }
+    .ing-row {
+      background: #f9fafb; border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px;
+    }
+    .ing-row-top {
+      display: flex; gap: 6px; align-items: center;
+    }
+    .ing-row-top select { flex: 1; padding: 8px 10px; font-size: 0.9rem; }
+    .ing-row-bottom {
+      display: flex; gap: 6px; align-items: center; margin-top: 6px;
+    }
+    .ing-row-bottom input,
+    .ing-row-bottom select { padding: 8px 10px; font-size: 0.9rem; }
+    .ing-amount { flex: 1; }
+    .ing-unit-select { flex: 1; }
+    .ing-custom-unit { flex: 1; }
+    .ing-del-btn {
+      flex-shrink: 0; width: 34px; height: 34px; padding: 0;
+      border-radius: 8px; font-size: 0.95rem;
+    }
+
     /* Weekly Plan */
     .dish-item {
       padding: 8px 10px; background: #f9fafb; border-radius: 10px;
@@ -248,6 +276,8 @@
   // ====== 狀態管理 ======
   const STORAGE_KEY_API = 'meal_pwa_api_url';
   const STORAGE_KEY_CACHE = 'meal_pwa_cache_v1';
+  const UNIT_OPTIONS = ['克', 'g', '杯', '顆', '朵', '片', '塊', '條', '把', '盒', '包', '毫升', '份'];
+  const CAT_ORDER = ['肉類', '葉菜', '根莖菇類', '蛋豆', '乾貨/其他'];
 
   let state = {
     recipes: [],
@@ -267,7 +297,6 @@
       }).catch(() => {});
     }
 
-    // 支援透過分享連結 ?api=https://... 自動帶入設定（省去手機手動複製貼上出錯）
     const params = new URLSearchParams(window.location.search);
     const paramApi = params.get('api');
     if (paramApi && paramApi.startsWith('https://')) {
@@ -289,7 +318,6 @@
 
   function normalizeGasUrl(raw) {
     let url = String(raw || '').trim().replace(/\s+/g, '');
-    // 自動移除不小心從瀏覽器複製到的多帳號路徑 /u/0/、/u/1/
     url = url.replace(/\/macros\/u\/\d+\/s\//, '/macros/s/');
     return url;
   }
@@ -328,7 +356,7 @@
     }));
   }
 
-  // ====== API 串接（針對手機瀏覽器修正 CORS / Cookie / 快取轉址問題） ======
+  // ====== API 串接 ======
   async function syncData(showMsg = false) {
     const url = getApiUrl();
     if (!url) return toast('請先於右上角 ⚙️ 設定 GAS 網址');
@@ -422,6 +450,198 @@
 
   function recipeById(id) {
     return state.recipes.find(r => r.id === id);
+  }
+
+  // ====== 食材選單解析與格式化工具 ======
+  function parseIngredientsString(str) {
+    return String(str || '')
+      .split(/[;；]/)
+      .map(s => s.trim())
+      .filter(Boolean)
+      .map(line => {
+        const segs = line.split(/[:：]/).map(s => s.trim());
+        return {
+          name: segs[0] || '',
+          amount: segs[1] || '',
+          unit: segs[2] || '克'
+        };
+      })
+      .filter(item => item.name);
+  }
+
+  function formatIngredientsSummary(str) {
+    const list = parseIngredientsString(str);
+    if (!list.length) return '尚未設定食材';
+    return list.map(i => `${i.name} ${i.amount}${i.unit}`).join('、');
+  }
+
+  function getIngredientCatalog() {
+    const groupMap = {};
+    const allNames = new Set();
+
+    // 1. 優先收錄「食材保存庫」內的食材（依分類分組）
+    state.storageGuide.forEach(s => {
+      const kw = String(s.keyword || '').trim();
+      if (!kw || allNames.has(kw)) return;
+      const cat = s.category || '乾貨/其他';
+      if (!groupMap[cat]) groupMap[cat] = [];
+      groupMap[cat].push(kw);
+      allNames.add(kw);
+    });
+
+    // 2. 補充既有食譜中出現但尚未建入保存庫的食材
+    const extra = [];
+    state.recipes.forEach(r => {
+      parseIngredientsString(r.ingredients).forEach(ing => {
+        if (ing.name && !allNames.has(ing.name)) {
+          extra.push(ing.name);
+          allNames.add(ing.name);
+        }
+      });
+    });
+
+    const groups = [];
+    const sortedCats = Object.keys(groupMap).sort((a, b) => {
+      const ia = CAT_ORDER.indexOf(a), ib = CAT_ORDER.indexOf(b);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+    sortedCats.forEach(cat => {
+      groups.push({ label: cat, items: groupMap[cat] });
+    });
+    if (extra.length) {
+      groups.push({ label: '食譜常用食材', items: extra });
+    }
+    return { groups, allNames };
+  }
+
+  function guessDefaultUnit(name) {
+    if (!name) return '克';
+    if (name.includes('蛋')) return '顆';
+    if (name.includes('米')) return '杯';
+    if (name.includes('香菇')) return '朵';
+    if (name.includes('奶') || name.includes('水')) return '毫升';
+    return '克';
+  }
+
+  function buildIngredientRowHtml(item = { name: '', amount: '', unit: '克' }) {
+    const catalog = getIngredientCatalog();
+    const isCustomName = Boolean(item.name) && !catalog.allNames.has(item.name);
+    const selectNameVal = isCustomName ? '__CUSTOM__' : (item.name || '');
+
+    const optionsHtml = [
+      `<option value="" ${selectNameVal === '' ? 'selected' : ''}>-- 請選擇食材 --</option>`,
+      ...catalog.groups.map(g =>
+        `<optgroup label="${esc(g.label)}">${
+          g.items.map(n => `<option value="${esc(n)}" ${selectNameVal === n ? 'selected' : ''}>${esc(n)}</option>`).join('')
+        }</optgroup>`
+      ),
+      `<option value="__CUSTOM__" ${selectNameVal === '__CUSTOM__' ? 'selected' : ''}>＋ 自訂食材...</option>`
+    ].join('');
+
+    const unitVal = item.unit || '克';
+    const isCustomUnit = !UNIT_OPTIONS.includes(unitVal);
+    const selectUnitVal = isCustomUnit ? '__CUSTOM__' : unitVal;
+    const unitOptionsHtml = [
+      ...UNIT_OPTIONS.map(u => `<option value="${esc(u)}" ${selectUnitVal === u ? 'selected' : ''}>${esc(u)}</option>`),
+      `<option value="__CUSTOM__" ${selectUnitVal === '__CUSTOM__' ? 'selected' : ''}>自訂單位...</option>`
+    ].join('');
+
+    return `
+      <div class="ing-row">
+        <div class="ing-row-top">
+          <select class="ing-select" onchange="onIngSelectChange(this)">${optionsHtml}</select>
+          <button type="button" class="btn btn-danger ing-del-btn" onclick="removeIngRow(this)" title="移除">✕</button>
+        </div>
+        <input class="ing-custom-name" placeholder="請輸入自訂食材名稱"
+          value="${isCustomName ? esc(item.name) : ''}"
+          style="display:${isCustomName ? 'block' : 'none'}; margin-top:6px; padding:8px 10px; font-size:0.9rem;" />
+        <div class="ing-row-bottom">
+          <input class="ing-amount" type="number" step="0.1" inputmode="decimal" placeholder="數量" value="${esc(item.amount)}" />
+          <select class="ing-unit-select" onchange="onUnitSelectChange(this)">${unitOptionsHtml}</select>
+          <input class="ing-custom-unit" placeholder="單位"
+            value="${isCustomUnit ? esc(unitVal) : ''}"
+            style="display:${isCustomUnit ? 'block' : 'none'};" />
+        </div>
+      </div>
+    `;
+  }
+
+  function addIngredientRow(item = { name: '', amount: '', unit: '克' }) {
+    const wrap = document.getElementById('rc-ing-rows');
+    if (!wrap) return;
+    wrap.insertAdjacentHTML('beforeend', buildIngredientRowHtml(item));
+  }
+
+  function removeIngRow(btn) {
+    const wrap = document.getElementById('rc-ing-rows');
+    const row = btn.closest('.ing-row');
+    if (!wrap || !row) return;
+    if (wrap.querySelectorAll('.ing-row').length <= 1) {
+      // 保留最後一列並清空欄位，避免完全沒有輸入列
+      row.querySelector('.ing-select').value = '';
+      row.querySelector('.ing-custom-name').value = '';
+      row.querySelector('.ing-custom-name').style.display = 'none';
+      row.querySelector('.ing-amount').value = '';
+      row.querySelector('.ing-unit-select').value = '克';
+      row.querySelector('.ing-custom-unit').value = '';
+      row.querySelector('.ing-custom-unit').style.display = 'none';
+      return;
+    }
+    row.remove();
+  }
+
+  function onIngSelectChange(sel) {
+    const row = sel.closest('.ing-row');
+    const customInput = row.querySelector('.ing-custom-name');
+    const isCustom = sel.value === '__CUSTOM__';
+    customInput.style.display = isCustom ? 'block' : 'none';
+    if (isCustom) {
+      customInput.focus();
+    } else if (sel.value) {
+      // 若尚未填數量，自動套用常見單位方便快速輸入
+      const amtInput = row.querySelector('.ing-amount');
+      const unitSelect = row.querySelector('.ing-unit-select');
+      if (!amtInput.value) {
+        const guessed = guessDefaultUnit(sel.value);
+        if (UNIT_OPTIONS.includes(guessed)) {
+          unitSelect.value = guessed;
+          row.querySelector('.ing-custom-unit').style.display = 'none';
+        }
+      }
+    }
+  }
+
+  function onUnitSelectChange(sel) {
+    const row = sel.closest('.ing-row');
+    const customUnit = row.querySelector('.ing-custom-unit');
+    const isCustom = sel.value === '__CUSTOM__';
+    customUnit.style.display = isCustom ? 'block' : 'none';
+    if (isCustom) customUnit.focus();
+  }
+
+  function collectIngredientsFromForm() {
+    const rows = document.querySelectorAll('#rc-ing-rows .ing-row');
+    const parts = [];
+    rows.forEach(row => {
+      const sel = row.querySelector('.ing-select').value;
+      let name = sel === '__CUSTOM__'
+        ? row.querySelector('.ing-custom-name').value.trim()
+        : sel.trim();
+      name = name.replace(/[:：;；]/g, '');
+      if (!name) return;
+
+      const amtRaw = row.querySelector('.ing-amount').value.trim();
+      const amount = amtRaw !== '' ? amtRaw : '1';
+
+      const unitSel = row.querySelector('.ing-unit-select').value;
+      let unit = unitSel === '__CUSTOM__'
+        ? row.querySelector('.ing-custom-unit').value.trim()
+        : unitSel.trim();
+      unit = unit.replace(/[:：;；]/g, '') || '份';
+
+      parts.push(`${name}:${amount}:${unit}`);
+    });
+    return parts.join('; ');
   }
 
   // ====== 1. 本週菜單渲染 ======
@@ -526,7 +746,6 @@
       return;
     }
 
-    const catOrder = ['肉類', '葉菜', '根莖菇類', '蛋豆', '乾貨/其他'];
     const groups = {};
     state.shoppingList.forEach(item => {
       const cat = item.category || '乾貨/其他';
@@ -535,7 +754,7 @@
     });
 
     const sortedCats = Object.keys(groups).sort((a, b) => {
-      const ia = catOrder.indexOf(a), ib = catOrder.indexOf(b);
+      const ia = CAT_ORDER.indexOf(a), ib = CAT_ORDER.indexOf(b);
       return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
     });
 
@@ -647,17 +866,16 @@
     const item = state.storageGuide.find(s => s.id === id) || {
       id: '', keyword: '', category: '葉菜', storage_zone: '冷藏中層', max_days: 4, prep_method: '', tips: ''
     };
-    const catOpts = ['肉類', '葉菜', '根莖菇類', '蛋豆', '乾貨/其他'];
     const zoneOpts = ['冷藏最冷處', '冷藏中層', '冷藏中下層', '常溫陰涼', '冷凍'];
 
     openModal(`
       <h3 style="margin-top:0;">${id ? '編輯' : '新增'}食材保存方式</h3>
-      <label>食材關鍵字（用來自動對應採買清單）</label>
+      <label>食材關鍵字（用來自動對應食譜選單與採買清單）</label>
       <input id="st-kw" value="${esc(item.keyword)}" placeholder="例如：雞腿肉、高麗菜、豆腐" />
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         <div>
           <label>採買分類</label>
-          <select id="st-cat">${catOpts.map(c => `<option ${item.category===c?'selected':''}>${c}</option>`).join('')}</select>
+          <select id="st-cat">${CAT_ORDER.map(c => `<option ${item.category===c?'selected':''}>${c}</option>`).join('')}</select>
         </div>
         <div>
           <label>保存分區</label>
@@ -669,7 +887,7 @@
       <label>買回前處理與保存方式</label>
       <textarea id="st-prep" placeholder="例如：不先水洗、紙巾擦乾分裝密封...">${esc(item.prep_method)}</textarea>
       <label>備註提醒（選填）</label>
-      <input id="st-tips" value="${esc(item.tips)}" placeholder="例如：優先排在 Day 1-2 吃完" />
+      <input id="st-tips" value="${esc(item.tips)}" placeholder="例如：優先排在第 1-2 天吃完" />
       <div style="margin-top:16px; display:flex; gap:8px;">
         <button class="btn btn-primary btn-block" onclick="submitStorageForm('${esc(item.id)}')">儲存</button>
         <button class="btn btn-outline" onclick="closeModal()">取消</button>
@@ -732,7 +950,7 @@
           <span class="badge badge-blue">外鍋 ${esc(r.water_cups)} 杯水</span>
           <span class="badge badge-amber">建議 ${esc(r.storage_days)} 天內煮</span>
         </div>
-        <div style="font-size:0.84rem; color:var(--muted); margin-top:6px;">食材：${esc(r.ingredients)}</div>
+        <div style="font-size:0.84rem; color:var(--muted); margin-top:6px;">食材：${esc(formatIngredientsSummary(r.ingredients))}</div>
       </div>
     `).join('');
   }
@@ -740,10 +958,9 @@
   function openRecipeDetail(id) {
     const r = recipeById(id);
     if (!r) return;
-    const ingLines = String(r.ingredients || '').split(/[;；]/).filter(Boolean).map(line => {
-      const [n, a, u] = line.split(/[:：]/).map(s => s.trim());
-      return `<li>${esc(n)}：<strong>${esc(a || '')} ${esc(u || '')}</strong></li>`;
-    }).join('');
+    const ingLines = parseIngredientsString(r.ingredients).map(item =>
+      `<li>${esc(item.name)}：<strong>${esc(item.amount)} ${esc(item.unit)}</strong></li>`
+    ).join('');
 
     openModal(`
       <h3 style="margin-top:0;">${esc(r.name)}</h3>
@@ -753,12 +970,15 @@
         <span class="badge badge-blue">外鍋 ${esc(r.water_cups)} 杯水</span>
       </div>
       <label>主要食材</label>
-      <ul style="margin:4px 0 10px; padding-left:20px; line-height:1.6;">${ingLines}</ul>
+      <ul style="margin:4px 0 10px; padding-left:20px; line-height:1.6;">${ingLines || '<li>尚未設定</li>'}</ul>
       <label>調味料</label>
       <div style="font-size:0.92rem;">${esc(r.seasonings || '無')}</div>
       <label>電鍋作法與備註</label>
       <div style="font-size:0.92rem; line-height:1.6; white-space:pre-wrap;">${esc(r.steps || '無')}</div>
-      <button class="btn btn-primary btn-block" style="margin-top:16px;" onclick="closeModal()">關閉</button>
+      <div style="display:flex; gap:8px; margin-top:16px;">
+        <button class="btn btn-soft" onclick="openRecipeForm('${esc(r.id)}')">編輯食譜</button>
+        <button class="btn btn-primary btn-block" onclick="closeModal()">關閉</button>
+      </div>
     `);
   }
 
@@ -769,6 +989,8 @@
     };
     const cats = ['主食', '主菜', '配菜', '湯品'];
     const layers = ['底層', '中層蒸盤', '上層蒸盤'];
+    const parsedIngs = parseIngredientsString(r.ingredients);
+    const initialRows = parsedIngs.length ? parsedIngs : [{ name: '', amount: '', unit: '克' }];
 
     openModal(`
       <h3 style="margin-top:0;">${id ? '編輯' : '新增'}個人食譜</h3>
@@ -794,8 +1016,14 @@
           <input id="rc-days" type="number" value="${esc(r.storage_days)}" />
         </div>
       </div>
-      <label>食材（格式：名稱:數量:單位; 以分號隔開）</label>
-      <textarea id="rc-ing" placeholder="去骨雞腿肉:150:g; 紅蘿蔔:40:g">${esc(r.ingredients)}</textarea>
+
+      <label>食材清單</label>
+      <div class="ing-hint">選單自動同步自「食材保存」分頁，確保彙整採買清單時精準帶出保存方式</div>
+      <div id="rc-ing-rows" class="ing-rows-wrap">
+        ${initialRows.map(item => buildIngredientRowHtml(item)).join('')}
+      </div>
+      <button type="button" class="btn btn-soft btn-sm btn-block" onclick="addIngredientRow()">＋ 新增一項食材</button>
+
       <label>常備調味料</label>
       <input id="rc-sea" value="${esc(r.seasonings)}" placeholder="醬油1匙, 鹽少許" />
       <label>作法與備註</label>
@@ -808,6 +1036,7 @@
   }
 
   async function submitRecipeForm(id) {
+    const ingredients = collectIngredientsFromForm();
     const data = {
       id,
       name: document.getElementById('rc-name').value.trim(),
@@ -815,11 +1044,12 @@
       pot_layer: document.getElementById('rc-layer').value,
       water_cups: Number(document.getElementById('rc-water').value) || 1,
       storage_days: Number(document.getElementById('rc-days').value) || 3,
-      ingredients: document.getElementById('rc-ing').value.trim(),
+      ingredients,
       seasonings: document.getElementById('rc-sea').value.trim(),
       steps: document.getElementById('rc-steps').value.trim()
     };
     if (!data.name) return toast('請填寫菜名');
+    if (!data.ingredients) return toast('請至少選擇一項食材');
     closeModal();
     await postAction({ action: 'saveRecipe', data });
   }
