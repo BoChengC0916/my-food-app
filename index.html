@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2f6f4e" />
+  <title>一週電鍋備餐助手</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+    :root {
+      --primary: #2f6f4e;
+      --primary-light: #e7f3ec;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --bg: #f6f7f5;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(76px + env(safe-area-inset-bottom));
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--primary); color: #fff;
+      padding: 14px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    header h1 { margin: 0; font-size: 1.1rem; font-weight: 700; }
+    .header-actions { display: flex; gap: 8px; }
+    .icon-btn {
+      background: rgba(255,255,255,0.18); color: #fff; border: none;
+      border-radius: 10px; padding: 7px 10px; font-size: 0.9rem; cursor: pointer;
+    }
+    main { max-width: 680px; margin: 0 auto; padding: 14px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Cards & Controls */
+    .card {
+      background: var(--card); border-radius: var(--radius);
+      padding: 14px; margin-bottom: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .btn {
+      border: none; border-radius: 10px; padding: 9px 14px;
+      font-size: 0.9rem; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+    .btn-soft { background: var(--primary-light); color: var(--primary); }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; }
+    .btn-block { width: 100%; }
+
+    .badge {
+      display: inline-block; font-size: 0.74rem; padding: 3px 8px;
+      border-radius: 99px; font-weight: 600;
+    }
+    .badge-green { background: #e7f3ec; color: #22543d; }
+    .badge-amber { background: #fef3c7; color: #92400e; }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+    .badge-gray { background: #f3f4f6; color: #4b5563; }
+    .badge-red { background: #fee2e2; color: #991b1b; }
+
+    .pills { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; }
+    .pill {
+      white-space: nowrap; border: 1px solid var(--border); background: #fff;
+      padding: 6px 12px; border-radius: 99px; font-size: 0.85rem; cursor: pointer;
+    }
+    .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 10px; font-size: 0.95rem; font-family: inherit; background: #fff;
+    }
+    textarea { min-height: 76px; resize: vertical; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin: 10px 0 4px; font-weight: 600; }
+
+    /* Weekly Plan */
+    .dish-item {
+      padding: 8px 10px; background: #f9fafb; border-radius: 10px;
+      margin-top: 8px; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .dish-item:active { background: var(--primary-light); }
+    .dish-slot { font-size: 0.75rem; color: var(--muted); margin-right: 6px; }
+
+    /* Shopping List */
+    .shop-group-title {
+      font-size: 0.88rem; font-weight: 700; color: var(--primary);
+      margin: 14px 0 6px; display: flex; justify-content: space-between;
+    }
+    .shop-item {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; margin-bottom: 8px;
+    }
+    .shop-item.checked { opacity: 0.55; }
+    .shop-item.checked .shop-name { text-decoration: line-through; }
+    .shop-main { display: flex; align-items: center; gap: 10px; }
+    .shop-main input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--primary); margin: 0; }
+    .shop-storage-box {
+      margin-top: 8px; padding: 8px 10px; background: #f8faf9;
+      border-left: 3px solid var(--primary); border-radius: 6px;
+      font-size: 0.82rem; color: #374151; line-height: 1.45;
+    }
+
+    /* Storage Guide */
+    .storage-meta { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+    .storage-detail { font-size: 0.86rem; line-height: 1.5; color: #374151; margin-top: 6px; }
+
+    /* Bottom Nav */
+    nav.bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
+      background: #fff; border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    nav.bottom-nav button {
+      border: none; background: transparent; padding: 10px 4px;
+      font-size: 0.75rem; color: var(--muted); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    nav.bottom-nav button span.ico { font-size: 1.25rem; }
+    nav.bottom-nav button.active { color: var(--primary); font-weight: 700; }
+
+    /* Modal & Toast */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 50;
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; width: 100%; max-width: 640px; max-height: 88vh;
+      overflow-y: auto; border-radius: 18px 18px 0 0; padding: 18px 16px 26px;
+    }
+    .toast {
+      position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%);
+      background: #111827; color: #fff; padding: 10px 16px; border-radius: 99px;
+      font-size: 0.85rem; z-index: 100; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+    .empty-tip { text-align: center; color: var(--muted); padding: 28px 12px; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🍲 一週電鍋備餐助手</h1>
+  <div class="header-actions">
+    <button class="icon-btn" onclick="syncData(true)" title="同步">🔄 同步</button>
+    <button class="icon-btn" onclick="openSettingsModal()" title="設定">⚙️</button>
+  </div>
+</header>
+
+<main>
+  <!-- 分頁 1：本週菜單 -->
+  <section id="tab-plan" class="tab-panel active">
+    <div class="card" style="background: var(--primary-light); border-color: #c6e2d1;">
+      <div class="row">
+        <div>
+          <strong style="color: var(--primary);">週日備餐一鍵彙整</strong>
+          <div style="font-size: 0.8rem; color: #374151; margin-top: 2px;">自動加總食材並帶入對應保存方式</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="generateShoppingList()">⚡ 產生清單</button>
+      </div>
+    </div>
+    <div id="plan-list"></div>
+  </section>
+
+  <!-- 分頁 2：採買清單 -->
+  <section id="tab-shopping" class="tab-panel">
+    <div class="card">
+      <div style="display:flex; gap:6px; margin-bottom:8px;">
+        <input id="quick-name" placeholder="臨時加買（如：鮮奶、蒜頭）" style="flex:2;" />
+        <input id="quick-amt" type="number" step="0.5" placeholder="數量" style="flex:0.8;" value="1" />
+        <input id="quick-unit" placeholder="單位" style="flex:0.8;" value="份" />
+      </div>
+      <div class="row">
+        <button class="btn btn-primary btn-sm" onclick="addManualItem()">＋ 加入清單</button>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-soft btn-sm" onclick="toggleAllStorageHints()">🧊 保存提示</button>
+          <button class="btn btn-danger btn-sm" onclick="clearCheckedItems()">清空已購</button>
+        </div>
+      </div>
+    </div>
+    <div id="shopping-list"></div>
+  </section>
+
+  <!-- 分頁 3：食材保存指南 -->
+  <section id="tab-storage" class="tab-panel">
+    <div class="row" style="margin-bottom:10px;">
+      <input id="storage-search" placeholder="搜尋食材（如：雞腿、紅蘿蔔）..." oninput="renderStorage()" />
+      <button class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="openStorageForm()">＋ 新增</button>
+    </div>
+    <div class="pills" id="storage-zone-pills"></div>
+    <div id="storage-list"></div>
+  </section>
+
+  <!-- 分頁 4：個人食譜庫 -->
+  <section id="tab-recipes" class="tab-panel">
+    <div class="row" style="margin-bottom:10px;">
+      <input id="recipe-search" placeholder="搜尋菜名或食材..." oninput="renderRecipes()" />
+      <button class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="openRecipeForm()">＋ 新增</button>
+    </div>
+    <div class="pills" id="recipe-cat-pills"></div>
+    <div id="recipe-list"></div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button class="active" onclick="switchTab('plan', this)"><span class="ico">📅</span>本週菜單</button>
+  <button onclick="switchTab('shopping', this)"><span class="ico">🛒</span>採買清單</button>
+  <button onclick="switchTab('storage', this)"><span class="ico">🧊</span>食材保存</button>
+  <button onclick="switchTab('recipes', this)"><span class="ico">📖</span>食譜庫</button>
+</nav>
+
+<div id="modal-backdrop" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+  <div class="modal" id="modal-body"></div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+  // ====== 狀態管理 ======
+  const STORAGE_KEY_API = 'meal_pwa_api_url';
+  const STORAGE_KEY_CACHE = 'meal_pwa_cache_v1';
+
+  let state = {
+    recipes: [],
+    weeklyPlan: [],
+    shoppingList: [],
+    storageGuide: [],
+    recipeCat: '全部',
+    storageZone: '全部',
+    showStorageHints: true
+  };
+
+  // ====== 初始化 ======
+  window.addEventListener('DOMContentLoaded', () => {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    loadCache();
+    renderAll();
+
+    if (!getApiUrl()) {
+      openSettingsModal();
+    } else {
+      syncData(false);
+    }
+  });
+
+  function getApiUrl() {
+    return localStorage.getItem(STORAGE_KEY_API) || '';
+  }
+
+  function loadCache() {
+    try {
+      const cached = JSON.parse(localStorage.getItem(STORAGE_KEY_CACHE));
+      if (cached) {
+        state.recipes = cached.recipes || [];
+        state.weeklyPlan = cached.weeklyPlan || [];
+        state.shoppingList = cached.shoppingList || [];
+        state.storageGuide = cached.storageGuide || [];
+      }
+    } catch (_) {}
+  }
+
+  function saveCache(data) {
+    state.recipes = data.recipes || [];
+    state.weeklyPlan = data.weeklyPlan || [];
+    state.shoppingList = data.shoppingList || [];
+    state.storageGuide = data.storageGuide || [];
+    localStorage.setItem(STORAGE_KEY_CACHE, JSON.stringify({
+      recipes: state.recipes,
+      weeklyPlan: state.weeklyPlan,
+      shoppingList: state.shoppingList,
+      storageGuide: state.storageGuide
+    }));
+  }
+
+  // ====== API 串接 ======
+  async function syncData(showMsg = false) {
+    const url = getApiUrl();
+    if (!url) return toast('請先於右上角 ⚙️ 設定 GAS 網址');
+    if (showMsg) toast('同步資料中...');
+    try {
+      const res = await fetch(url, { redirect: 'follow' });
+      const data = await res.json();
+      if (data.status === 'ok') {
+        saveCache(data);
+        renderAll();
+        if (showMsg) toast('已同步最新資料');
+      } else {
+        toast('同步失敗：' + (data.message || '未知錯誤'));
+      }
+    } catch (e) {
+      toast('離線中，顯示本機快取資料');
+    }
+  }
+
+  async function postAction(payload, loadingMsg = '儲存中...') {
+    const url = getApiUrl();
+    if (!url) {
+      openSettingsModal();
+      return null;
+    }
+    toast(loadingMsg);
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.status === 'ok') {
+        saveCache(data);
+        renderAll();
+        toast('更新完成');
+        return data;
+      } else {
+        toast('錯誤：' + data.message);
+      }
+    } catch (e) {
+      toast('網路連線失敗，請稍後重試');
+    }
+    return null;
+  }
+
+  // ====== 分頁切換與整體渲染 ======
+  function switchTab(tabName, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + tabName).classList.add('active');
+    document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function renderAll() {
+    renderPlan();
+    renderShopping();
+    renderStorage();
+    renderRecipes();
+  }
+
+  function recipeById(id) {
+    return state.recipes.find(r => r.id === id);
+  }
+
+  // ====== 1. 本週菜單渲染 ======
+  function renderPlan() {
+    const el = document.getElementById('plan-list');
+    if (!state.weeklyPlan.length) {
+      el.innerHTML = '<div class="empty-tip">尚未設定本週菜單，請先同步或檢查工作表</div>';
+      return;
+    }
+
+    el.innerHTML = state.weeklyPlan.map(plan => {
+      const slots = [
+        { label: '主食', r: recipeById(plan.main_id) },
+        { label: '菜1', r: recipeById(plan.side1_id) },
+        { label: '菜2/湯', r: recipeById(plan.side2_id) }
+      ];
+      const maxWater = Math.max(...slots.map(s => Number(s.r?.water_cups || 0)), 1);
+      const done = plan.status === '已完成';
+
+      return `
+        <div class="card">
+          <div class="row">
+            <div>
+              <strong>${esc(plan.day_label)}</strong>
+              <span class="badge badge-blue" style="margin-left:6px;">外鍋 ${maxWater} 杯水</span>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-sm ${done ? 'btn-soft' : 'btn-outline'}" onclick="togglePlanStatus('${esc(plan.day_key)}')">
+                ${done ? '✓ 已煮' : '待煮'}
+              </button>
+              <button class="btn btn-sm btn-soft" onclick="openPlanForm('${esc(plan.day_key)}')">換菜</button>
+            </div>
+          </div>
+          ${slots.map(s => s.r ? `
+            <div class="dish-item" onclick="openRecipeDetail('${esc(s.r.id)}')">
+              <div>
+                <span class="dish-slot">${s.label}</span>
+                <strong>${esc(s.r.name)}</strong>
+              </div>
+              <span class="badge badge-gray">${esc(s.r.pot_layer || '電鍋')}</span>
+            </div>
+          ` : `
+            <div class="dish-item" style="color:var(--muted);">
+              <span><span class="dish-slot">${s.label}</span>未安排</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function togglePlanStatus(dayKey) {
+    const plan = state.weeklyPlan.find(p => p.day_key === dayKey);
+    if (!plan) return;
+    const updated = { ...plan, status: plan.status === '已完成' ? '待煮' : '已完成' };
+    await postAction({ action: 'savePlan', data: updated });
+  }
+
+  function openPlanForm(dayKey) {
+    const plan = state.weeklyPlan.find(p => p.day_key === dayKey);
+    const options = (selectedId) =>
+      '<option value="">（無）</option>' +
+      state.recipes.map(r => `<option value="${esc(r.id)}" ${r.id === selectedId ? 'selected' : ''}>[${esc(r.category)}] ${esc(r.name)} (${esc(r.pot_layer)})</option>`).join('');
+
+    openModal(`
+      <h3 style="margin-top:0;">編輯 ${esc(plan.day_label)}</h3>
+      <label>主食 / 炊飯</label>
+      <select id="plan-main">${options(plan.main_id)}</select>
+      <label>配菜 1 / 主菜</label>
+      <select id="plan-side1">${options(plan.side1_id)}</select>
+      <label>配菜 2 / 湯品</label>
+      <select id="plan-side2">${options(plan.side2_id)}</select>
+      <div style="margin-top:16px; display:flex; gap:8px;">
+        <button class="btn btn-primary btn-block" onclick="submitPlanForm('${esc(dayKey)}')">儲存變更</button>
+        <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      </div>
+    `);
+  }
+
+  async function submitPlanForm(dayKey) {
+    const plan = state.weeklyPlan.find(p => p.day_key === dayKey);
+    const data = {
+      ...plan,
+      main_id: document.getElementById('plan-main').value,
+      side1_id: document.getElementById('plan-side1').value,
+      side2_id: document.getElementById('plan-side2').value
+    };
+    closeModal();
+    await postAction({ action: 'savePlan', data });
+  }
+
+  async function generateShoppingList() {
+    await postAction({ action: 'generateShoppingList' }, '正在彙整採買與保存方式...');
+    document.querySelectorAll('.bottom-nav button')[1].click();
+  }
+
+  // ====== 2. 採買清單渲染 ======
+  function renderShopping() {
+    const el = document.getElementById('shopping-list');
+    if (!state.shoppingList.length) {
+      el.innerHTML = '<div class="empty-tip">採買清單目前是空的，請回「本週菜單」點擊 ⚡ 產生清單</div>';
+      return;
+    }
+
+    const catOrder = ['肉類', '葉菜', '根莖菇類', '蛋豆', '乾貨/其他'];
+    const groups = {};
+    state.shoppingList.forEach(item => {
+      const cat = item.category || '乾貨/其他';
+      if (!groups[cat]) groups[cat] = [];
+      groups[cat].push(item);
+    });
+
+    const sortedCats = Object.keys(groups).sort((a, b) => {
+      const ia = catOrder.indexOf(a), ib = catOrder.indexOf(b);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+
+    el.innerHTML = sortedCats.map(cat => {
+      const items = groups[cat].sort((a, b) => Number(isTrue(a.checked)) - Number(isTrue(b.checked)));
+      return `
+        <div class="shop-group-title">
+          <span>${esc(cat)}</span>
+          <span style="font-weight:400; color:var(--muted);">${items.filter(i => !isTrue(i.checked)).length}/${items.length} 待買</span>
+        </div>
+        ${items.map(item => {
+          const checked = isTrue(item.checked);
+          const daysBadge = item.max_days ? `<span class="badge ${Number(item.max_days) <= 3 ? 'badge-red' : 'badge-green'}">約 ${esc(item.max_days)} 天</span>` : '';
+          return `
+            <div class="shop-item ${checked ? 'checked' : ''}">
+              <div class="shop-main">
+                <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCheck('${esc(item.id)}', this.checked)" />
+                <div style="flex:1;">
+                  <div class="row">
+                    <span class="shop-name" style="font-weight:600;">${esc(item.item_name)}</span>
+                    <strong>${esc(item.amount)} ${esc(item.unit)}</strong>
+                  </div>
+                  <div style="margin-top:4px; display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                    ${item.storage_zone ? `<span class="badge badge-blue">🧊 ${esc(item.storage_zone)}</span>` : ''}
+                    ${daysBadge}
+                  </div>
+                </div>
+              </div>
+              ${state.showStorageHints && item.storage_method ? `
+                <div class="shop-storage-box">
+                  <strong>保存方式：</strong>${esc(item.storage_method)}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('')}
+      `;
+    }).join('');
+  }
+
+  function toggleAllStorageHints() {
+    state.showStorageHints = !state.showStorageHints;
+    renderShopping();
+    toast(state.showStorageHints ? '已展開保存方式' : '已隱藏保存方式');
+  }
+
+  async function toggleCheck(id, checked) {
+    const item = state.shoppingList.find(i => i.id === id);
+    if (item) item.checked = checked;
+    renderShopping();
+    await postAction({ action: 'toggleCheck', id, checked }, '同步勾選...');
+  }
+
+  async function addManualItem() {
+    const name = document.getElementById('quick-name').value.trim();
+    const amount = document.getElementById('quick-amt').value || 1;
+    const unit = document.getElementById('quick-unit').value.trim() || '份';
+    if (!name) return toast('請輸入食材名稱');
+    document.getElementById('quick-name').value = '';
+    await postAction({ action: 'addManualItem', data: { item_name: name, amount, unit } });
+  }
+
+  async function clearCheckedItems() {
+    if (!confirm('確定清除所有已勾選的項目？')) return;
+    await postAction({ action: 'clearCheckedItems' }, '清除中...');
+  }
+
+  // ====== 3. 食材保存指南渲染 ======
+  function renderStorage() {
+    const zones = ['全部', '冷藏最冷處', '冷藏中層', '冷藏中下層', '常溫陰涼', '冷凍'];
+    document.getElementById('storage-zone-pills').innerHTML = zones.map(z =>
+      `<button class="pill ${state.storageZone === z ? 'active' : ''}" onclick="state.storageZone='${z}'; renderStorage();">${z}</button>`
+    ).join('');
+
+    const q = (document.getElementById('storage-search').value || '').trim().toLowerCase();
+    const filtered = state.storageGuide.filter(item => {
+      const matchZone = state.storageZone === '全部' || item.storage_zone === state.storageZone;
+      const matchQ = !q || `${item.keyword} ${item.category} ${item.prep_method} ${item.tips}`.toLowerCase().includes(q);
+      return matchZone && matchQ;
+    });
+
+    const el = document.getElementById('storage-list');
+    if (!filtered.length) {
+      el.innerHTML = '<div class="empty-tip">查無食材保存資料</div>';
+      return;
+    }
+
+    el.innerHTML = filtered.map(item => `
+      <div class="card">
+        <div class="row">
+          <strong style="font-size:1rem;">${esc(item.keyword)}</strong>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-sm btn-soft" onclick="openStorageForm('${esc(item.id)}')">編輯</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteStorage('${esc(item.id)}')">刪除</button>
+          </div>
+        </div>
+        <div class="storage-meta">
+          <span class="badge badge-gray">${esc(item.category)}</span>
+          <span class="badge badge-blue">🧊 ${esc(item.storage_zone)}</span>
+          <span class="badge ${Number(item.max_days) <= 3 ? 'badge-red' : 'badge-green'}">建議 ${esc(item.max_days)} 天內</span>
+        </div>
+        <div class="storage-detail"><strong>前處理與收納：</strong>${esc(item.prep_method)}</div>
+        ${item.tips ? `<div class="storage-detail" style="color:var(--muted);">💡 ${esc(item.tips)}</div>` : ''}
+      </div>
+    `).join('');
+  }
+
+  function openStorageForm(id = '') {
+    const item = state.storageGuide.find(s => s.id === id) || {
+      id: '', keyword: '', category: '葉菜', storage_zone: '冷藏中層', max_days: 4, prep_method: '', tips: ''
+    };
+    const catOpts = ['肉類', '葉菜', '根莖菇類', '蛋豆', '乾貨/其他'];
+    const zoneOpts = ['冷藏最冷處', '冷藏中層', '冷藏中下層', '常溫陰涼', '冷凍'];
+
+    openModal(`
+      <h3 style="margin-top:0;">${id ? '編輯' : '新增'}食材保存方式</h3>
+      <label>食材關鍵字（用來自動對應採買清單）</label>
+      <input id="st-kw" value="${esc(item.keyword)}" placeholder="例如：雞腿肉、高麗菜、豆腐" />
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div>
+          <label>採買分類</label>
+          <select id="st-cat">${catOpts.map(c => `<option ${item.category===c?'selected':''}>${c}</option>`).join('')}</select>
+        </div>
+        <div>
+          <label>保存分區</label>
+          <select id="st-zone">${zoneOpts.map(z => `<option ${item.storage_zone===z?'selected':''}>${z}</option>`).join('')}</select>
+        </div>
+      </div>
+      <label>建議保存天數</label>
+      <input id="st-days" type="number" value="${esc(item.max_days)}" />
+      <label>買回前處理與保存方式</label>
+      <textarea id="st-prep" placeholder="例如：不先水洗、紙巾擦乾分裝密封...">${esc(item.prep_method)}</textarea>
+      <label>備註提醒（選填）</label>
+      <input id="st-tips" value="${esc(item.tips)}" placeholder="例如：優先排在 Day 1-2 吃完" />
+      <div style="margin-top:16px; display:flex; gap:8px;">
+        <button class="btn btn-primary btn-block" onclick="submitStorageForm('${esc(item.id)}')">儲存</button>
+        <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      </div>
+    `);
+  }
+
+  async function submitStorageForm(id) {
+    const data = {
+      id,
+      keyword: document.getElementById('st-kw').value.trim(),
+      category: document.getElementById('st-cat').value,
+      storage_zone: document.getElementById('st-zone').value,
+      max_days: Number(document.getElementById('st-days').value) || 3,
+      prep_method: document.getElementById('st-prep').value.trim(),
+      tips: document.getElementById('st-tips').value.trim()
+    };
+    if (!data.keyword) return toast('請填寫食材關鍵字');
+    closeModal();
+    await postAction({ action: 'saveStorage', data });
+  }
+
+  async function deleteStorage(id) {
+    if (!confirm('確定刪除此保存規則？')) return;
+    await postAction({ action: 'deleteStorage', id });
+  }
+
+  // ====== 4. 食譜庫渲染 ======
+  function renderRecipes() {
+    const cats = ['全部', '主食', '主菜', '配菜', '湯品'];
+    document.getElementById('recipe-cat-pills').innerHTML = cats.map(c =>
+      `<button class="pill ${state.recipeCat === c ? 'active' : ''}" onclick="state.recipeCat='${c}'; renderRecipes();">${c}</button>`
+    ).join('');
+
+    const q = (document.getElementById('recipe-search').value || '').trim().toLowerCase();
+    const filtered = state.recipes.filter(r => {
+      const matchCat = state.recipeCat === '全部' || r.category === state.recipeCat;
+      const matchQ = !q || `${r.name} ${r.ingredients} ${r.steps}`.toLowerCase().includes(q);
+      return matchCat && matchQ;
+    });
+
+    const el = document.getElementById('recipe-list');
+    if (!filtered.length) {
+      el.innerHTML = '<div class="empty-tip">查無符合條件的食譜</div>';
+      return;
+    }
+
+    el.innerHTML = filtered.map(r => `
+      <div class="card">
+        <div class="row">
+          <strong style="font-size:1rem; cursor:pointer;" onclick="openRecipeDetail('${esc(r.id)}')">${esc(r.name)}</strong>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-sm btn-soft" onclick="openRecipeForm('${esc(r.id)}')">編輯</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteRecipe('${esc(r.id)}')">刪除</button>
+          </div>
+        </div>
+        <div class="storage-meta">
+          <span class="badge badge-green">${esc(r.category)}</span>
+          <span class="badge badge-gray">${esc(r.pot_layer)}</span>
+          <span class="badge badge-blue">外鍋 ${esc(r.water_cups)} 杯水</span>
+          <span class="badge badge-amber">建議 ${esc(r.storage_days)} 天內煮</span>
+        </div>
+        <div style="font-size:0.84rem; color:var(--muted); margin-top:6px;">食材：${esc(r.ingredients)}</div>
+      </div>
+    `).join('');
+  }
+
+  function openRecipeDetail(id) {
+    const r = recipeById(id);
+    if (!r) return;
+    const ingLines = String(r.ingredients || '').split(/[;；]/).filter(Boolean).map(line => {
+      const [n, a, u] = line.split(/[:：]/).map(s => s.trim());
+      return `<li>${esc(n)}：<strong>${esc(a || '')} ${esc(u || '')}</strong></li>`;
+    }).join('');
+
+    openModal(`
+      <h3 style="margin-top:0;">${esc(r.name)}</h3>
+      <div class="storage-meta">
+        <span class="badge badge-green">${esc(r.category)}</span>
+        <span class="badge badge-gray">${esc(r.pot_layer)}</span>
+        <span class="badge badge-blue">外鍋 ${esc(r.water_cups)} 杯水</span>
+      </div>
+      <label>主要食材</label>
+      <ul style="margin:4px 0 10px; padding-left:20px; line-height:1.6;">${ingLines}</ul>
+      <label>調味料</label>
+      <div style="font-size:0.92rem;">${esc(r.seasonings || '無')}</div>
+      <label>電鍋作法與備註</label>
+      <div style="font-size:0.92rem; line-height:1.6; white-space:pre-wrap;">${esc(r.steps || '無')}</div>
+      <button class="btn btn-primary btn-block" style="margin-top:16px;" onclick="closeModal()">關閉</button>
+    `);
+  }
+
+  function openRecipeForm(id = '') {
+    const r = recipeById(id) || {
+      id: '', name: '', category: '配菜', pot_layer: '中層蒸盤', water_cups: 1,
+      ingredients: '', seasonings: '', steps: '', storage_days: 3
+    };
+    const cats = ['主食', '主菜', '配菜', '湯品'];
+    const layers = ['底層', '中層蒸盤', '上層蒸盤'];
+
+    openModal(`
+      <h3 style="margin-top:0;">${id ? '編輯' : '新增'}個人食譜</h3>
+      <label>菜名</label>
+      <input id="rc-name" value="${esc(r.name)}" placeholder="例如：香菇雞腿肉炊飯" />
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div>
+          <label>分類</label>
+          <select id="rc-cat">${cats.map(c => `<option ${r.category===c?'selected':''}>${c}</option>`).join('')}</select>
+        </div>
+        <div>
+          <label>電鍋分層</label>
+          <select id="rc-layer">${layers.map(l => `<option ${r.pot_layer===l?'selected':''}>${l}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div>
+          <label>外鍋水量（杯）</label>
+          <input id="rc-water" type="number" step="0.5" value="${esc(r.water_cups)}" />
+        </div>
+        <div>
+          <label>建議幾天內煮</label>
+          <input id="rc-days" type="number" value="${esc(r.storage_days)}" />
+        </div>
+      </div>
+      <label>食材（格式：名稱:數量:單位; 以分號隔開）</label>
+      <textarea id="rc-ing" placeholder="去骨雞腿肉:150:g; 紅蘿蔔:40:g">${esc(r.ingredients)}</textarea>
+      <label>常備調味料</label>
+      <input id="rc-sea" value="${esc(r.seasonings)}" placeholder="醬油1匙, 鹽少許" />
+      <label>作法與備註</label>
+      <textarea id="rc-steps">${esc(r.steps)}</textarea>
+      <div style="margin-top:16px; display:flex; gap:8px;">
+        <button class="btn btn-primary btn-block" onclick="submitRecipeForm('${esc(r.id)}')">儲存食譜</button>
+        <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      </div>
+    `);
+  }
+
+  async function submitRecipeForm(id) {
+    const data = {
+      id,
+      name: document.getElementById('rc-name').value.trim(),
+      category: document.getElementById('rc-cat').value,
+      pot_layer: document.getElementById('rc-layer').value,
+      water_cups: Number(document.getElementById('rc-water').value) || 1,
+      storage_days: Number(document.getElementById('rc-days').value) || 3,
+      ingredients: document.getElementById('rc-ing').value.trim(),
+      seasonings: document.getElementById('rc-sea').value.trim(),
+      steps: document.getElementById('rc-steps').value.trim()
+    };
+    if (!data.name) return toast('請填寫菜名');
+    closeModal();
+    await postAction({ action: 'saveRecipe', data });
+  }
+
+  async function deleteRecipe(id) {
+    if (!confirm('確定刪除此食譜？')) return;
+    await postAction({ action: 'deleteRecipe', id });
+  }
+
+  // ====== 設定與共用工具 ======
+  function openSettingsModal() {
+    openModal(`
+      <h3 style="margin-top:0;">⚙️ 連線設定</h3>
+      <label>Google Apps Script 網頁應用程式網址（/exec 結尾）</label>
+      <input id="cfg-url" value="${esc(getApiUrl())}" placeholder="https://script.google.com/macros/s/.../exec" />
+      <p style="font-size:0.8rem; color:var(--muted); line-height:1.5;">
+        網址僅儲存在你的手機瀏覽器本機，不會上傳至公開 GitHub 專案。
+      </p>
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button class="btn btn-primary btn-block" onclick="saveSettings()">儲存並同步</button>
+        <button class="btn btn-outline" onclick="closeModal()">關閉</button>
+      </div>
+    `);
+  }
+
+  function saveSettings() {
+    const url = document.getElementById('cfg-url').value.trim();
+    if (!url.startsWith('https://')) return toast('請輸入有效的 https:// 網址');
+    localStorage.setItem(STORAGE_KEY_API, url);
+    closeModal();
+    syncData(true);
+  }
+
+  function openModal(html) {
+    document.getElementById('modal-body').innerHTML = html;
+    document.getElementById('modal-backdrop').classList.add('open');
+  }
+  function closeModal() {
+    document.getElementById('modal-backdrop').classList.remove('open');
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  function isTrue(val) {
+    return val === true || String(val).toUpperCase() === 'TRUE';
+  }
+
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+</script>
+</body>
+</html>
