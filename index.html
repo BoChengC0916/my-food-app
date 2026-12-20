@@ -90,33 +90,30 @@
     textarea { min-height: 76px; resize: vertical; }
     label { display: block; font-size: 0.82rem; color: var(--muted); margin: 10px 0 4px; font-weight: 600; }
 
+    .inline-check {
+      display: inline-flex; align-items: center; gap: 6px;
+      margin: 8px 0 0; font-size: 0.82rem; color: #1f2937; font-weight: 500; cursor: pointer;
+    }
+    .inline-check input[type="checkbox"] {
+      width: 16px; height: 16px; margin: 0; accent-color: var(--primary);
+    }
+
     /* Ingredient Picker Rows (Recipe Form) */
-    .ing-hint {
-      font-size: 0.76rem; color: var(--muted); margin: 0 0 8px;
-    }
-    .ing-rows-wrap {
-      display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px;
-    }
+    .ing-hint { font-size: 0.76rem; color: var(--muted); margin: 0 0 8px; }
+    .ing-rows-wrap { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
     .ing-row {
       background: #f9fafb; border: 1px solid var(--border);
       border-radius: 12px; padding: 10px;
     }
-    .ing-row-top {
-      display: flex; gap: 6px; align-items: center;
-    }
+    .ing-row-top { display: flex; gap: 6px; align-items: center; }
     .ing-row-top select { flex: 1; padding: 8px 10px; font-size: 0.9rem; }
-    .ing-row-bottom {
-      display: flex; gap: 6px; align-items: center; margin-top: 6px;
-    }
+    .ing-row-bottom { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
     .ing-row-bottom input,
     .ing-row-bottom select { padding: 8px 10px; font-size: 0.9rem; }
     .ing-amount { flex: 1; }
     .ing-unit-select { flex: 1; }
     .ing-custom-unit { flex: 1; }
-    .ing-del-btn {
-      flex-shrink: 0; width: 34px; height: 34px; padding: 0;
-      border-radius: 8px; font-size: 0.95rem;
-    }
+    .ing-del-btn { flex-shrink: 0; width: 34px; height: 34px; padding: 0; border-radius: 8px; font-size: 0.95rem; }
 
     /* Weekly Plan */
     .dish-item {
@@ -145,6 +142,24 @@
       border-left: 3px solid var(--primary); border-radius: 6px;
       font-size: 0.82rem; color: #374151; line-height: 1.45;
     }
+    .shop-actions-bar {
+      display: flex; gap: 6px; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    }
+
+    /* Inventory */
+    .inv-summary {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px;
+    }
+    .inv-stat {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 8px; text-align: center;
+    }
+    .inv-stat-num { font-size: 1.15rem; font-weight: 700; color: var(--primary); }
+    .inv-stat-num.warn { color: var(--danger); }
+    .inv-stat-label { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .inv-card.urgent { border-left: 4px solid var(--danger); }
+    .inv-card.soon { border-left: 4px solid var(--accent); }
+    .inv-dates { font-size: 0.78rem; color: var(--muted); margin-top: 6px; }
 
     /* Storage Guide */
     .storage-meta { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
@@ -160,19 +175,20 @@
     .diag-box.ok { background: #e7f3ec; color: #166534; }
     .diag-box.err { background: #fee2e2; color: #991b1b; }
 
-    /* Bottom Nav */
+    /* Bottom Nav (5 tabs) */
     nav.bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
       background: #fff; border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(4, 1fr);
+      display: grid; grid-template-columns: repeat(5, 1fr);
       padding-bottom: env(safe-area-inset-bottom);
     }
     nav.bottom-nav button {
-      border: none; background: transparent; padding: 10px 4px;
-      font-size: 0.75rem; color: var(--muted); cursor: pointer;
+      border: none; background: transparent; padding: 9px 2px;
+      font-size: 0.7rem; color: var(--muted); cursor: pointer;
       display: flex; flex-direction: column; align-items: center; gap: 3px;
+      white-space: nowrap;
     }
-    nav.bottom-nav button span.ico { font-size: 1.25rem; }
+    nav.bottom-nav button span.ico { font-size: 1.2rem; }
     nav.bottom-nav button.active { color: var(--primary); font-weight: 700; }
 
     /* Modal & Toast */
@@ -214,8 +230,12 @@
           <strong style="color: var(--primary);">週日備餐一鍵彙整</strong>
           <div style="font-size: 0.8rem; color: #374151; margin-top: 2px;">自動加總食材並帶入對應保存方式</div>
         </div>
-        <button class="btn btn-primary btn-sm" onclick="generateShoppingList()">⚡ 產生清單</button>
+        <button class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="generateShoppingList()">⚡ 產生清單</button>
       </div>
+      <label class="inline-check">
+        <input type="checkbox" id="deduct-inv" checked />
+        產生時自動扣除「食材庫存」現有數量
+      </label>
     </div>
     <div id="plan-list"></div>
   </section>
@@ -228,9 +248,10 @@
         <input id="quick-amt" type="number" step="0.5" placeholder="數量" style="flex:0.8;" value="1" />
         <input id="quick-unit" placeholder="單位" style="flex:0.8;" value="份" />
       </div>
-      <div class="row">
+      <div class="shop-actions-bar">
         <button class="btn btn-primary btn-sm" onclick="addManualItem()">＋ 加入清單</button>
-        <div style="display:flex; gap:6px;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-soft btn-sm" onclick="importCheckedToInventory()">📥 已購轉庫存</button>
           <button class="btn btn-soft btn-sm" onclick="toggleAllStorageHints()">🧊 保存提示</button>
           <button class="btn btn-danger btn-sm" onclick="clearCheckedItems()">清空已購</button>
         </div>
@@ -239,17 +260,18 @@
     <div id="shopping-list"></div>
   </section>
 
-  <!-- 分頁 3：食材保存指南 -->
-  <section id="tab-storage" class="tab-panel">
+  <!-- 分頁 3：食材庫存 -->
+  <section id="tab-inventory" class="tab-panel">
+    <div id="inv-summary" class="inv-summary"></div>
     <div class="row" style="margin-bottom:10px;">
-      <input id="storage-search" placeholder="搜尋食材（如：雞腿、紅蘿蔔）..." oninput="renderStorage()" />
-      <button class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="openStorageForm()">＋ 新增</button>
+      <input id="inv-search" placeholder="搜尋庫存食材或備註..." oninput="renderInventory()" />
+      <button class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="openInventoryForm()">＋ 新增</button>
     </div>
-    <div class="pills" id="storage-zone-pills"></div>
-    <div id="storage-list"></div>
+    <div class="pills" id="inv-filter-pills"></div>
+    <div id="inv-list"></div>
   </section>
 
-  <!-- 分頁 4：個人食譜庫 -->
+  <!-- 分頁 4：食譜 -->
   <section id="tab-recipes" class="tab-panel">
     <div class="row" style="margin-bottom:10px;">
       <input id="recipe-search" placeholder="搜尋菜名或食材..." oninput="renderRecipes()" />
@@ -258,13 +280,25 @@
     <div class="pills" id="recipe-cat-pills"></div>
     <div id="recipe-list"></div>
   </section>
+
+  <!-- 分頁 5：食材保存 -->
+  <section id="tab-storage" class="tab-panel">
+    <div class="row" style="margin-bottom:10px;">
+      <input id="storage-search" placeholder="搜尋食材（如：雞腿、紅蘿蔔）..." oninput="renderStorage()" />
+      <button class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="openStorageForm()">＋ 新增</button>
+    </div>
+    <div class="pills" id="storage-zone-pills"></div>
+    <div id="storage-list"></div>
+  </section>
 </main>
 
+<!-- 底部導覽列：本週菜單、採買清單、食材庫存、食譜、食材保存 -->
 <nav class="bottom-nav">
-  <button class="active" onclick="switchTab('plan', this)"><span class="ico">📅</span>本週菜單</button>
-  <button onclick="switchTab('shopping', this)"><span class="ico">🛒</span>採買清單</button>
-  <button onclick="switchTab('storage', this)"><span class="ico">🧊</span>食材保存</button>
-  <button onclick="switchTab('recipes', this)"><span class="ico">📖</span>食譜庫</button>
+  <button id="nav-plan" class="active" onclick="switchTab('plan')"><span class="ico">📅</span>本週菜單</button>
+  <button id="nav-shopping" onclick="switchTab('shopping')"><span class="ico">🛒</span>採買清單</button>
+  <button id="nav-inventory" onclick="switchTab('inventory')"><span class="ico">📦</span>食材庫存</button>
+  <button id="nav-recipes" onclick="switchTab('recipes')"><span class="ico">📖</span>食譜</button>
+  <button id="nav-storage" onclick="switchTab('storage')"><span class="ico">🧊</span>食材保存</button>
 </nav>
 
 <div id="modal-backdrop" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
@@ -275,17 +309,20 @@
 <script>
   // ====== 狀態管理 ======
   const STORAGE_KEY_API = 'meal_pwa_api_url';
-  const STORAGE_KEY_CACHE = 'meal_pwa_cache_v1';
+  const STORAGE_KEY_CACHE = 'meal_pwa_cache_v2';
   const UNIT_OPTIONS = ['克', 'g', '杯', '顆', '朵', '片', '塊', '條', '把', '盒', '包', '毫升', '份'];
   const CAT_ORDER = ['肉類', '葉菜', '根莖菇類', '蛋豆', '乾貨/其他'];
+  const ZONE_OPTIONS = ['冷藏最冷處', '冷藏中層', '冷藏中下層', '常溫陰涼', '冷凍'];
 
   let state = {
     recipes: [],
     weeklyPlan: [],
     shoppingList: [],
     storageGuide: [],
+    inventory: [],
     recipeCat: '全部',
     storageZone: '全部',
+    invFilter: '全部',
     showStorageHints: true
   };
 
@@ -333,12 +370,13 @@
 
   function loadCache() {
     try {
-      const cached = JSON.parse(localStorage.getItem(STORAGE_KEY_CACHE));
+      const cached = JSON.parse(localStorage.getItem(STORAGE_KEY_CACHE) || localStorage.getItem('meal_pwa_cache_v1'));
       if (cached) {
         state.recipes = cached.recipes || [];
         state.weeklyPlan = cached.weeklyPlan || [];
         state.shoppingList = cached.shoppingList || [];
         state.storageGuide = cached.storageGuide || [];
+        state.inventory = cached.inventory || [];
       }
     } catch (_) {}
   }
@@ -348,11 +386,13 @@
     state.weeklyPlan = data.weeklyPlan || [];
     state.shoppingList = data.shoppingList || [];
     state.storageGuide = data.storageGuide || [];
+    state.inventory = data.inventory || [];
     localStorage.setItem(STORAGE_KEY_CACHE, JSON.stringify({
       recipes: state.recipes,
       weeklyPlan: state.weeklyPlan,
       shoppingList: state.shoppingList,
-      storageGuide: state.storageGuide
+      storageGuide: state.storageGuide,
+      inventory: state.inventory
     }));
   }
 
@@ -434,22 +474,64 @@
   }
 
   // ====== 分頁切換與整體渲染 ======
-  function switchTab(tabName, btn) {
+  function switchTab(tabName) {
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-    document.getElementById('tab-' + tabName).classList.add('active');
+    const targetPanel = document.getElementById('tab-' + tabName);
+    if (targetPanel) targetPanel.classList.add('active');
     document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
+    const targetNav = document.getElementById('nav-' + tabName);
+    if (targetNav) targetNav.classList.add('active');
   }
 
   function renderAll() {
     renderPlan();
     renderShopping();
-    renderStorage();
+    renderInventory();
     renderRecipes();
+    renderStorage();
   }
 
   function recipeById(id) {
     return state.recipes.find(r => r.id === id);
+  }
+
+  // ====== 日期與保存規則共用工具 ======
+  function getTodayStr() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function addDaysToDateStr(dateStr, days) {
+    if (!dateStr || isNaN(days) || days <= 0) return '';
+    const [y, m, d] = dateStr.split('-').map(Number);
+    if (!y || !m || !d) return '';
+    const dt = new Date(y, m - 1, d + Number(days));
+    const yy = dt.getFullYear();
+    const mm = String(dt.getMonth() + 1).padStart(2, '0');
+    const dd = String(dt.getDate()).padStart(2, '0');
+    return `${yy}-${mm}-${dd}`;
+  }
+
+  function diffDaysFromToday(dateStr) {
+    if (!dateStr) return null;
+    const [y, m, d] = String(dateStr).split('-').map(Number);
+    if (!y || !m || !d) return null;
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const target = new Date(y, m - 1, d);
+    return Math.round((target - today) / 86400000);
+  }
+
+  function findStorageRuleByName(name) {
+    const n = String(name || '').trim();
+    if (!n) return null;
+    return state.storageGuide.find(g => {
+      const kw = String(g.keyword || '').trim();
+      return kw && (n.includes(kw) || kw.includes(n));
+    }) || null;
   }
 
   // ====== 食材選單解析與格式化工具 ======
@@ -479,7 +561,6 @@
     const groupMap = {};
     const allNames = new Set();
 
-    // 1. 優先收錄「食材保存庫」內的食材（依分類分組）
     state.storageGuide.forEach(s => {
       const kw = String(s.keyword || '').trim();
       if (!kw || allNames.has(kw)) return;
@@ -489,7 +570,6 @@
       allNames.add(kw);
     });
 
-    // 2. 補充既有食譜中出現但尚未建入保存庫的食材
     const extra = [];
     state.recipes.forEach(r => {
       parseIngredientsString(r.ingredients).forEach(ing => {
@@ -505,12 +585,9 @@
       const ia = CAT_ORDER.indexOf(a), ib = CAT_ORDER.indexOf(b);
       return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
     });
-    sortedCats.forEach(cat => {
-      groups.push({ label: cat, items: groupMap[cat] });
-    });
-    if (extra.length) {
-      groups.push({ label: '食譜常用食材', items: extra });
-    }
+    sortedCats.forEach(cat => groups.push({ label: cat, items: groupMap[cat] }));
+    if (extra.length) groups.push({ label: '食譜常用食材', items: extra });
+
     return { groups, allNames };
   }
 
@@ -523,20 +600,24 @@
     return '克';
   }
 
-  function buildIngredientRowHtml(item = { name: '', amount: '', unit: '克' }) {
+  function buildIngredientSelectOptions(selectedVal) {
     const catalog = getIngredientCatalog();
-    const isCustomName = Boolean(item.name) && !catalog.allNames.has(item.name);
-    const selectNameVal = isCustomName ? '__CUSTOM__' : (item.name || '');
-
-    const optionsHtml = [
-      `<option value="" ${selectNameVal === '' ? 'selected' : ''}>-- 請選擇食材 --</option>`,
+    const isCustom = Boolean(selectedVal) && !catalog.allNames.has(selectedVal);
+    const current = isCustom ? '__CUSTOM__' : (selectedVal || '');
+    const html = [
+      `<option value="" ${current === '' ? 'selected' : ''}>-- 請選擇食材 --</option>`,
       ...catalog.groups.map(g =>
         `<optgroup label="${esc(g.label)}">${
-          g.items.map(n => `<option value="${esc(n)}" ${selectNameVal === n ? 'selected' : ''}>${esc(n)}</option>`).join('')
+          g.items.map(n => `<option value="${esc(n)}" ${current === n ? 'selected' : ''}>${esc(n)}</option>`).join('')
         }</optgroup>`
       ),
-      `<option value="__CUSTOM__" ${selectNameVal === '__CUSTOM__' ? 'selected' : ''}>＋ 自訂食材...</option>`
+      `<option value="__CUSTOM__" ${current === '__CUSTOM__' ? 'selected' : ''}>＋ 自訂食材...</option>`
     ].join('');
+    return { html, isCustom };
+  }
+
+  function buildIngredientRowHtml(item = { name: '', amount: '', unit: '克' }) {
+    const { html: optionsHtml, isCustom: isCustomName } = buildIngredientSelectOptions(item.name);
 
     const unitVal = item.unit || '克';
     const isCustomUnit = !UNIT_OPTIONS.includes(unitVal);
@@ -577,7 +658,6 @@
     const row = btn.closest('.ing-row');
     if (!wrap || !row) return;
     if (wrap.querySelectorAll('.ing-row').length <= 1) {
-      // 保留最後一列並清空欄位，避免完全沒有輸入列
       row.querySelector('.ing-select').value = '';
       row.querySelector('.ing-custom-name').value = '';
       row.querySelector('.ing-custom-name').style.display = 'none';
@@ -598,7 +678,6 @@
     if (isCustom) {
       customInput.focus();
     } else if (sel.value) {
-      // 若尚未填數量，自動套用常見單位方便快速輸入
       const amtInput = row.querySelector('.ing-amount');
       const unitSelect = row.querySelector('.ing-unit-select');
       if (!amtInput.value) {
@@ -734,8 +813,12 @@
   }
 
   async function generateShoppingList() {
-    await postAction({ action: 'generateShoppingList' }, '正在彙整採買與保存方式...');
-    document.querySelectorAll('.bottom-nav button')[1].click();
+    const deductInventory = Boolean(document.getElementById('deduct-inv')?.checked);
+    await postAction(
+      { action: 'generateShoppingList', deductInventory },
+      deductInventory ? '正在彙整採買並扣除庫存...' : '正在彙整採買與保存方式...'
+    );
+    switchTab('shopping');
   }
 
   // ====== 2. 採買清單渲染 ======
@@ -822,97 +905,273 @@
     await postAction({ action: 'clearCheckedItems' }, '清除中...');
   }
 
-  // ====== 3. 食材保存指南渲染 ======
-  function renderStorage() {
-    const zones = ['全部', '冷藏最冷處', '冷藏中層', '冷藏中下層', '常溫陰涼', '冷凍'];
-    document.getElementById('storage-zone-pills').innerHTML = zones.map(z =>
-      `<button class="pill ${state.storageZone === z ? 'active' : ''}" onclick="state.storageZone='${z}'; renderStorage();">${z}</button>`
+  async function importCheckedToInventory() {
+    const checkedCount = state.shoppingList.filter(i => isTrue(i.checked)).length;
+    if (!checkedCount) return toast('請先勾選已買好的食材');
+    if (!confirm(`將 ${checkedCount} 項已購食材轉入「食材庫存」，並從採買清單移除？`)) return;
+    const res = await postAction({ action: 'importCheckedToInventory' }, '正在轉入庫存...');
+    if (res) switchTab('inventory');
+  }
+
+  // ====== 3. 食材庫存管理 ======
+  function renderInventory() {
+    const totalCount = state.inventory.length;
+    const urgentCount = state.inventory.filter(item => {
+      const diff = diffDaysFromToday(item.expiry_date);
+      return diff !== null && diff <= 2;
+    }).length;
+    const coldCount = state.inventory.filter(item => String(item.storage_zone || '').includes('冷藏')).length;
+
+    document.getElementById('inv-summary').innerHTML = `
+      <div class="inv-stat">
+        <div class="inv-stat-num">${totalCount}</div>
+        <div class="inv-stat-label">庫存總項數</div>
+      </div>
+      <div class="inv-stat">
+        <div class="inv-stat-num ${urgentCount > 0 ? 'warn' : ''}">${urgentCount}</div>
+        <div class="inv-stat-label">2天內到期</div>
+      </div>
+      <div class="inv-stat">
+        <div class="inv-stat-num">${coldCount}</div>
+        <div class="inv-stat-label">冷藏佔用項</div>
+      </div>
+    `;
+
+    const filters = ['全部', '快到期', ...ZONE_OPTIONS];
+    document.getElementById('inv-filter-pills').innerHTML = filters.map(f =>
+      `<button class="pill ${state.invFilter === f ? 'active' : ''}" onclick="state.invFilter='${f}'; renderInventory();">${f}</button>`
     ).join('');
 
-    const q = (document.getElementById('storage-search').value || '').trim().toLowerCase();
-    const filtered = state.storageGuide.filter(item => {
-      const matchZone = state.storageZone === '全部' || item.storage_zone === state.storageZone;
-      const matchQ = !q || `${item.keyword} ${item.category} ${item.prep_method} ${item.tips}`.toLowerCase().includes(q);
-      return matchZone && matchQ;
-    });
+    const q = (document.getElementById('inv-search').value || '').trim().toLowerCase();
+    const filtered = state.inventory
+      .map(item => ({ ...item, _diff: diffDaysFromToday(item.expiry_date) }))
+      .filter(item => {
+        let matchFilter = true;
+        if (state.invFilter === '快到期') {
+          matchFilter = item._diff !== null && item._diff <= 2;
+        } else if (state.invFilter !== '全部') {
+          matchFilter = item.storage_zone === state.invFilter;
+        }
+        const matchQ = !q || `${item.item_name} ${item.category} ${item.storage_zone} ${item.note}`.toLowerCase().includes(q);
+        return matchFilter && matchQ;
+      })
+      .sort((a, b) => {
+        const da = a._diff === null ? 9999 : a._diff;
+        const db = b._diff === null ? 9999 : b._diff;
+        return da - db;
+      });
 
-    const el = document.getElementById('storage-list');
+    const el = document.getElementById('inv-list');
     if (!filtered.length) {
-      el.innerHTML = '<div class="empty-tip">查無食材保存資料</div>';
+      el.innerHTML = '<div class="empty-tip">目前沒有庫存紀錄，可點右上角「＋ 新增」或在採買清單點「📥 已購轉庫存」</div>';
       return;
     }
 
-    el.innerHTML = filtered.map(item => `
-      <div class="card">
-        <div class="row">
-          <strong style="font-size:1rem;">${esc(item.keyword)}</strong>
-          <div style="display:flex; gap:6px;">
-            <button class="btn btn-sm btn-soft" onclick="openStorageForm('${esc(item.id)}')">編輯</button>
-            <button class="btn btn-sm btn-danger" onclick="deleteStorage('${esc(item.id)}')">刪除</button>
+    el.innerHTML = filtered.map(item => {
+      let expiryBadge = '';
+      let cardCls = 'card inv-card';
+      if (item._diff !== null) {
+        if (item._diff < 0) {
+          expiryBadge = `<span class="badge badge-red">已過期 ${Math.abs(item._diff)} 天</span>`;
+          cardCls += ' urgent';
+        } else if (item._diff === 0) {
+          expiryBadge = `<span class="badge badge-red">今天到期</span>`;
+          cardCls += ' urgent';
+        } else if (item._diff === 1) {
+          expiryBadge = `<span class="badge badge-red">剩 1 天</span>`;
+          cardCls += ' urgent';
+        } else if (item._diff <= 2) {
+          expiryBadge = `<span class="badge badge-amber">剩 ${item._diff} 天</span>`;
+          cardCls += ' soon';
+        } else {
+          expiryBadge = `<span class="badge badge-green">剩 ${item._diff} 天</span>`;
+        }
+      }
+
+      return `
+        <div class="${cardCls}">
+          <div class="row">
+            <div>
+              <strong style="font-size:1rem;">${esc(item.item_name)}</strong>
+              <strong style="margin-left:8px; color:var(--primary);">${esc(item.amount)} ${esc(item.unit)}</strong>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-sm btn-soft" onclick="openInventoryForm('${esc(item.id)}')">編輯</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteInventory('${esc(item.id)}', '${esc(item.item_name)}')">用完</button>
+            </div>
           </div>
+          <div class="storage-meta">
+            ${item.category ? `<span class="badge badge-gray">${esc(item.category)}</span>` : ''}
+            ${item.storage_zone ? `<span class="badge badge-blue">🧊 ${esc(item.storage_zone)}</span>` : ''}
+            ${expiryBadge}
+          </div>
+          <div class="inv-dates">
+            購入：${esc(item.buy_date || '未填')} ｜ 建議吃完：${esc(item.expiry_date || '未設定')}
+          </div>
+          ${item.note ? `<div class="storage-detail" style="color:var(--muted);">📝 ${esc(item.note)}</div>` : ''}
         </div>
-        <div class="storage-meta">
-          <span class="badge badge-gray">${esc(item.category)}</span>
-          <span class="badge badge-blue">🧊 ${esc(item.storage_zone)}</span>
-          <span class="badge ${Number(item.max_days) <= 3 ? 'badge-red' : 'badge-green'}">建議 ${esc(item.max_days)} 天內</span>
-        </div>
-        <div class="storage-detail"><strong>前處理與收納：</strong>${esc(item.prep_method)}</div>
-        ${item.tips ? `<div class="storage-detail" style="color:var(--muted);">💡 ${esc(item.tips)}</div>` : ''}
-      </div>
-    `).join('');
+      `;
+    }).join('');
   }
 
-  function openStorageForm(id = '') {
-    const item = state.storageGuide.find(s => s.id === id) || {
-      id: '', keyword: '', category: '葉菜', storage_zone: '冷藏中層', max_days: 4, prep_method: '', tips: ''
+  function openInventoryForm(id = '') {
+    const item = state.inventory.find(i => i.id === id) || {
+      id: '',
+      item_name: '',
+      amount: '',
+      unit: '克',
+      category: '葉菜',
+      storage_zone: '冷藏中層',
+      buy_date: getTodayStr(),
+      expiry_date: '',
+      note: ''
     };
-    const zoneOpts = ['冷藏最冷處', '冷藏中層', '冷藏中下層', '常溫陰涼', '冷凍'];
+
+    const { html: nameOpts, isCustom: isCustomName } = buildIngredientSelectOptions(item.item_name);
+    const unitVal = item.unit || '克';
+    const isCustomUnit = !UNIT_OPTIONS.includes(unitVal);
+    const unitSelectVal = isCustomUnit ? '__CUSTOM__' : unitVal;
+    const unitOpts = [
+      ...UNIT_OPTIONS.map(u => `<option value="${esc(u)}" ${unitSelectVal === u ? 'selected' : ''}>${esc(u)}</option>`),
+      `<option value="__CUSTOM__" ${unitSelectVal === '__CUSTOM__' ? 'selected' : ''}>自訂單位...</option>`
+    ].join('');
 
     openModal(`
-      <h3 style="margin-top:0;">${id ? '編輯' : '新增'}食材保存方式</h3>
-      <label>食材關鍵字（用來自動對應食譜選單與採買清單）</label>
-      <input id="st-kw" value="${esc(item.keyword)}" placeholder="例如：雞腿肉、高麗菜、豆腐" />
+      <h3 style="margin-top:0;">${id ? '編輯' : '新增'}食材庫存</h3>
+      <label>食材名稱（選擇後自動帶入保存分區與天數）</label>
+      <select id="inv-name-sel" onchange="onInvNameChange()">${nameOpts}</select>
+      <input id="inv-name-custom" placeholder="請輸入自訂食材名稱"
+        value="${isCustomName ? esc(item.item_name) : ''}"
+        style="display:${isCustomName ? 'block' : 'none'}; margin-top:6px;" />
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div>
+          <label>剩餘數量</label>
+          <input id="inv-amt" type="number" step="0.1" inputmode="decimal" value="${esc(item.amount)}" placeholder="例如：150" />
+        </div>
+        <div>
+          <label>單位</label>
+          <select id="inv-unit-sel" onchange="onInvUnitChange()">${unitOpts}</select>
+          <input id="inv-unit-custom" placeholder="自訂單位"
+            value="${isCustomUnit ? esc(unitVal) : ''}"
+            style="display:${isCustomUnit ? 'block' : 'none'}; margin-top:6px;" />
+        </div>
+      </div>
+
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         <div>
           <label>採買分類</label>
-          <select id="st-cat">${CAT_ORDER.map(c => `<option ${item.category===c?'selected':''}>${c}</option>`).join('')}</select>
+          <select id="inv-cat">${CAT_ORDER.map(c => `<option ${item.category===c?'selected':''}>${c}</option>`).join('')}</select>
         </div>
         <div>
           <label>保存分區</label>
-          <select id="st-zone">${zoneOpts.map(z => `<option ${item.storage_zone===z?'selected':''}>${z}</option>`).join('')}</select>
+          <select id="inv-zone">${ZONE_OPTIONS.map(z => `<option ${item.storage_zone===z?'selected':''}>${z}</option>`).join('')}</select>
         </div>
       </div>
-      <label>建議保存天數</label>
-      <input id="st-days" type="number" value="${esc(item.max_days)}" />
-      <label>買回前處理與保存方式</label>
-      <textarea id="st-prep" placeholder="例如：不先水洗、紙巾擦乾分裝密封...">${esc(item.prep_method)}</textarea>
-      <label>備註提醒（選填）</label>
-      <input id="st-tips" value="${esc(item.tips)}" placeholder="例如：優先排在第 1-2 天吃完" />
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div>
+          <label>購入日期</label>
+          <input id="inv-buy" type="date" value="${esc(item.buy_date)}" onchange="autoFillInvExpiry()" />
+        </div>
+        <div>
+          <label>建議吃完日</label>
+          <input id="inv-exp" type="date" value="${esc(item.expiry_date)}" />
+        </div>
+      </div>
+
+      <label>備註（選填）</label>
+      <input id="inv-note" value="${esc(item.note)}" placeholder="例如：已分裝兩袋、拆封泡水" />
+
       <div style="margin-top:16px; display:flex; gap:8px;">
-        <button class="btn btn-primary btn-block" onclick="submitStorageForm('${esc(item.id)}')">儲存</button>
+        <button class="btn btn-primary btn-block" onclick="submitInventoryForm('${esc(item.id)}')">儲存庫存</button>
         <button class="btn btn-outline" onclick="closeModal()">取消</button>
       </div>
     `);
   }
 
-  async function submitStorageForm(id) {
-    const data = {
-      id,
-      keyword: document.getElementById('st-kw').value.trim(),
-      category: document.getElementById('st-cat').value,
-      storage_zone: document.getElementById('st-zone').value,
-      max_days: Number(document.getElementById('st-days').value) || 3,
-      prep_method: document.getElementById('st-prep').value.trim(),
-      tips: document.getElementById('st-tips').value.trim()
-    };
-    if (!data.keyword) return toast('請填寫食材關鍵字');
-    closeModal();
-    await postAction({ action: 'saveStorage', data });
+  function onInvNameChange() {
+    const sel = document.getElementById('inv-name-sel');
+    const customInput = document.getElementById('inv-name-custom');
+    const isCustom = sel.value === '__CUSTOM__';
+    customInput.style.display = isCustom ? 'block' : 'none';
+    if (isCustom) {
+      customInput.focus();
+      return;
+    }
+
+    const name = sel.value;
+    if (!name) return;
+
+    // 帶入預設單位（若數量尚未填）
+    const amtEl = document.getElementById('inv-amt');
+    if (!amtEl.value) {
+      const guessed = guessDefaultUnit(name);
+      if (UNIT_OPTIONS.includes(guessed)) {
+        document.getElementById('inv-unit-sel').value = guessed;
+        document.getElementById('inv-unit-custom').style.display = 'none';
+      }
+    }
+
+    // 從食材保存庫帶入分類、分區與到期日
+    const rule = findStorageRuleByName(name);
+    if (rule) {
+      if (CAT_ORDER.includes(rule.category)) document.getElementById('inv-cat').value = rule.category;
+      if (ZONE_OPTIONS.includes(rule.storage_zone)) document.getElementById('inv-zone').value = rule.storage_zone;
+      autoFillInvExpiry(rule);
+    }
   }
 
-  async function deleteStorage(id) {
-    if (!confirm('確定刪除此保存規則？')) return;
-    await postAction({ action: 'deleteStorage', id });
+  function autoFillInvExpiry(ruleOverride = null) {
+    const sel = document.getElementById('inv-name-sel');
+    const name = sel.value === '__CUSTOM__'
+      ? document.getElementById('inv-name-custom').value.trim()
+      : sel.value;
+    const rule = ruleOverride || findStorageRuleByName(name);
+    const buyDate = document.getElementById('inv-buy').value;
+    if (rule && Number(rule.max_days) > 0 && buyDate) {
+      document.getElementById('inv-exp').value = addDaysToDateStr(buyDate, Number(rule.max_days));
+    }
+  }
+
+  function onInvUnitChange() {
+    const sel = document.getElementById('inv-unit-sel');
+    const custom = document.getElementById('inv-unit-custom');
+    const isCustom = sel.value === '__CUSTOM__';
+    custom.style.display = isCustom ? 'block' : 'none';
+    if (isCustom) custom.focus();
+  }
+
+  async function submitInventoryForm(id) {
+    const nameSel = document.getElementById('inv-name-sel').value;
+    const item_name = (nameSel === '__CUSTOM__'
+      ? document.getElementById('inv-name-custom').value
+      : nameSel).trim();
+    if (!item_name) return toast('請選擇或輸入食材名稱');
+
+    const unitSel = document.getElementById('inv-unit-sel').value;
+    const unit = (unitSel === '__CUSTOM__'
+      ? document.getElementById('inv-unit-custom').value
+      : unitSel).trim() || '份';
+
+    const data = {
+      id,
+      item_name,
+      amount: Number(document.getElementById('inv-amt').value) || 1,
+      unit,
+      category: document.getElementById('inv-cat').value,
+      storage_zone: document.getElementById('inv-zone').value,
+      buy_date: document.getElementById('inv-buy').value,
+      expiry_date: document.getElementById('inv-exp').value,
+      note: document.getElementById('inv-note').value.trim()
+    };
+    closeModal();
+    await postAction({ action: 'saveInventory', data });
+  }
+
+  async function deleteInventory(id, name) {
+    if (!confirm(`確認「${name}」已用完並移出庫存？`)) return;
+    await postAction({ action: 'deleteInventory', id }, '移出庫存中...');
   }
 
   // ====== 4. 食譜庫渲染 ======
@@ -1018,7 +1277,7 @@
       </div>
 
       <label>食材清單</label>
-      <div class="ing-hint">選單自動同步自「食材保存」分頁，確保彙整採買清單時精準帶出保存方式</div>
+      <div class="ing-hint">選單自動同步自「食材保存」分頁，確保彙整採買清單與庫存扣減名稱一致</div>
       <div id="rc-ing-rows" class="ing-rows-wrap">
         ${initialRows.map(item => buildIngredientRowHtml(item)).join('')}
       </div>
@@ -1057,6 +1316,98 @@
   async function deleteRecipe(id) {
     if (!confirm('確定刪除此食譜？')) return;
     await postAction({ action: 'deleteRecipe', id });
+  }
+
+  // ====== 5. 食材保存指南渲染 ======
+  function renderStorage() {
+    const zones = ['全部', ...ZONE_OPTIONS];
+    document.getElementById('storage-zone-pills').innerHTML = zones.map(z =>
+      `<button class="pill ${state.storageZone === z ? 'active' : ''}" onclick="state.storageZone='${z}'; renderStorage();">${z}</button>`
+    ).join('');
+
+    const q = (document.getElementById('storage-search').value || '').trim().toLowerCase();
+    const filtered = state.storageGuide.filter(item => {
+      const matchZone = state.storageZone === '全部' || item.storage_zone === state.storageZone;
+      const matchQ = !q || `${item.keyword} ${item.category} ${item.prep_method} ${item.tips}`.toLowerCase().includes(q);
+      return matchZone && matchQ;
+    });
+
+    const el = document.getElementById('storage-list');
+    if (!filtered.length) {
+      el.innerHTML = '<div class="empty-tip">查無食材保存資料</div>';
+      return;
+    }
+
+    el.innerHTML = filtered.map(item => `
+      <div class="card">
+        <div class="row">
+          <strong style="font-size:1rem;">${esc(item.keyword)}</strong>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-sm btn-soft" onclick="openStorageForm('${esc(item.id)}')">編輯</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteStorage('${esc(item.id)}')">刪除</button>
+          </div>
+        </div>
+        <div class="storage-meta">
+          <span class="badge badge-gray">${esc(item.category)}</span>
+          <span class="badge badge-blue">🧊 ${esc(item.storage_zone)}</span>
+          <span class="badge ${Number(item.max_days) <= 3 ? 'badge-red' : 'badge-green'}">建議 ${esc(item.max_days)} 天內</span>
+        </div>
+        <div class="storage-detail"><strong>前處理與收納：</strong>${esc(item.prep_method)}</div>
+        ${item.tips ? `<div class="storage-detail" style="color:var(--muted);">💡 ${esc(item.tips)}</div>` : ''}
+      </div>
+    `).join('');
+  }
+
+  function openStorageForm(id = '') {
+    const item = state.storageGuide.find(s => s.id === id) || {
+      id: '', keyword: '', category: '葉菜', storage_zone: '冷藏中層', max_days: 4, prep_method: '', tips: ''
+    };
+
+    openModal(`
+      <h3 style="margin-top:0;">${id ? '編輯' : '新增'}食材保存方式</h3>
+      <label>食材關鍵字（用來自動對應食譜、庫存與採買清單）</label>
+      <input id="st-kw" value="${esc(item.keyword)}" placeholder="例如：雞腿肉、高麗菜、豆腐" />
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div>
+          <label>採買分類</label>
+          <select id="st-cat">${CAT_ORDER.map(c => `<option ${item.category===c?'selected':''}>${c}</option>`).join('')}</select>
+        </div>
+        <div>
+          <label>保存分區</label>
+          <select id="st-zone">${ZONE_OPTIONS.map(z => `<option ${item.storage_zone===z?'selected':''}>${z}</option>`).join('')}</select>
+        </div>
+      </div>
+      <label>建議保存天數</label>
+      <input id="st-days" type="number" value="${esc(item.max_days)}" />
+      <label>買回前處理與保存方式</label>
+      <textarea id="st-prep" placeholder="例如：不先水洗、紙巾擦乾分裝密封...">${esc(item.prep_method)}</textarea>
+      <label>備註提醒（選填）</label>
+      <input id="st-tips" value="${esc(item.tips)}" placeholder="例如：優先排在第 1-2 天吃完" />
+      <div style="margin-top:16px; display:flex; gap:8px;">
+        <button class="btn btn-primary btn-block" onclick="submitStorageForm('${esc(item.id)}')">儲存</button>
+        <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      </div>
+    `);
+  }
+
+  async function submitStorageForm(id) {
+    const data = {
+      id,
+      keyword: document.getElementById('st-kw').value.trim(),
+      category: document.getElementById('st-cat').value,
+      storage_zone: document.getElementById('st-zone').value,
+      max_days: Number(document.getElementById('st-days').value) || 3,
+      prep_method: document.getElementById('st-prep').value.trim(),
+      tips: document.getElementById('st-tips').value.trim()
+    };
+    if (!data.keyword) return toast('請填寫食材關鍵字');
+    closeModal();
+    await postAction({ action: 'saveStorage', data });
+  }
+
+  async function deleteStorage(id) {
+    if (!confirm('確定刪除此保存規則？')) return;
+    await postAction({ action: 'deleteStorage', id });
   }
 
   // ====== 設定與連線診斷 ======
@@ -1116,7 +1467,7 @@
 
       if (json && json.status === 'ok') {
         box.className = 'diag-box show ok';
-        box.innerHTML = `✅ 連線成功！（HTTP ${res.status}）<br>食譜 ${json.recipes?.length || 0} 筆、菜單 ${json.weeklyPlan?.length || 0} 天、保存指南 ${json.storageGuide?.length || 0} 筆。`;
+        box.innerHTML = `✅ 連線成功！（HTTP ${res.status}）<br>菜單 ${json.weeklyPlan?.length || 0} 天、庫存 ${json.inventory?.length || 0} 項、食譜 ${json.recipes?.length || 0} 筆、保存指南 ${json.storageGuide?.length || 0} 筆。`;
       } else {
         box.className = 'diag-box show err';
         box.textContent = `❌ HTTP ${res.status}，回傳非預期內容：${text.slice(0, 160)}`;

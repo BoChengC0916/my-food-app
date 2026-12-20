@@ -1,4 +1,4 @@
-const CACHE_NAME = 'meal-pwa-static-v3';
+const CACHE_NAME = 'meal-pwa-static-v4';
 const ASSETS = [
   './',
   './index.html',
