@@ -108,6 +108,12 @@
     }
     .field-note.warn { color: #b45309; }
 
+    .warn-banner {
+      background: #fef3c7; border: 1px solid #fde68a; color: #92400e;
+      border-radius: 10px; padding: 8px 10px; font-size: 0.78rem;
+      line-height: 1.45; margin-bottom: 10px;
+    }
+
     /* Ingredient Picker Rows (Recipe Form) */
     .ing-hint { font-size: 0.76rem; color: var(--muted); margin: 0 0 8px; line-height: 1.45; }
     .ing-rows-wrap { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
@@ -119,9 +125,9 @@
     .ing-row-top select { flex: 1; padding: 8px 10px; font-size: 0.9rem; }
     .ing-row-bottom { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
     .ing-row-bottom input { padding: 8px 10px; font-size: 0.9rem; }
-    .ing-amount { flex: 1.1; }
+    .ing-amount { flex: 1; }
     .ing-unit-locked {
-      flex: 1; padding: 8px 10px; font-size: 0.88rem;
+      flex: 0.95; padding: 8px 8px; font-size: 0.85rem;
       border-radius: 10px; border: 1px solid var(--border);
       background: #eef2f0; color: #1f2937; font-weight: 600;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -129,21 +135,66 @@
     }
     .ing-unit-locked.missing {
       background: #fee2e2; border-color: #fca5a5; color: #991b1b;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
     }
+    .ing-row-cost {
+      min-width: 64px; text-align: right; font-size: 0.82rem;
+      font-weight: 700; color: #92400e; white-space: nowrap;
+    }
+    .ing-row-cost.muted { color: var(--muted); font-weight: 400; font-size: 0.76rem; }
     .ing-unit-diff-note {
       margin-top: 5px; font-size: 0.74rem; color: #b45309;
     }
     .ing-del-btn { flex-shrink: 0; width: 34px; height: 34px; padding: 0; border-radius: 8px; font-size: 0.95rem; }
 
+    /* Dynamic Plan Dish Picker Rows */
+    .plan-dish-row {
+      display: flex; align-items: center; gap: 6px;
+      background: #f9fafb; border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px;
+    }
+    .plan-dish-num {
+      font-size: 0.75rem; font-weight: 700; color: var(--primary);
+      background: var(--primary-light); border-radius: 6px;
+      padding: 4px 7px; white-space: nowrap;
+    }
+    .plan-dish-row select { flex: 1; padding: 8px 10px; font-size: 0.9rem; }
+    .plan-empty-row {
+      text-align: center; padding: 14px 10px; color: var(--muted);
+      font-size: 0.84rem; background: #f9fafb; border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+
+    .cost-preview-box {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+      background: #fef3c7; border: 1px solid #fde68a;
+      color: #92400e; font-size: 0.86rem;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      flex-wrap: wrap;
+    }
+    .cost-preview-box strong { font-size: 1rem; }
+    .cost-preview-sub { width: 100%; font-size: 0.74rem; color: #b45309; }
+
     /* Weekly Plan */
+    .plan-top-actions {
+      display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px;
+    }
+    .plan-week-cost {
+      margin-top: 8px; padding-top: 8px; border-top: 1px dashed #b7d7c5;
+      font-size: 0.82rem; color: #22543d; display: flex; justify-content: space-between; align-items: center;
+    }
     .dish-item {
       padding: 8px 10px; background: #f9fafb; border-radius: 10px;
       margin-top: 8px; cursor: pointer;
-      display: flex; justify-content: space-between; align-items: center;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
     .dish-item:active { background: var(--primary-light); }
-    .dish-slot { font-size: 0.75rem; color: var(--muted); margin-right: 6px; }
+    .dish-item.empty-slot {
+      justify-content: center; color: var(--muted); font-size: 0.85rem;
+      border: 1px dashed var(--border); background: #fcfdfc;
+    }
+    .dish-slot { font-size: 0.72rem; color: var(--primary); background: var(--primary-light); padding: 2px 6px; border-radius: 6px; margin-right: 6px; font-weight: 600; }
+    .dish-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
     /* Shopping List */
     .shop-summary-bar {
@@ -206,7 +257,7 @@
     .inv-stat-label { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
     .inv-card.urgent { border-left: 4px solid var(--danger); }
     .inv-card.soon { border-left: 4px solid var(--accent); }
-    .inv-card.zero { opacity: 0.72; background: #fafafa; }
+    .inv-card.zero { opacity: 0.76; background: #fafafa; }
     .inv-dates { font-size: 0.78rem; color: var(--muted); margin-top: 6px; }
     .inv-rule-tip {
       font-size: 0.76rem; color: var(--muted); background: #fff;
@@ -278,13 +329,15 @@
   <!-- 分頁 1：本週菜單 -->
   <section id="tab-plan" class="tab-panel active">
     <div class="card" style="background: var(--primary-light); border-color: #c6e2d1;">
-      <div class="row">
-        <div>
-          <strong style="color: var(--primary);">週日備餐一鍵彙整</strong>
-          <div style="font-size: 0.8rem; color: #374151; margin-top: 2px;">彙整本週食材，採買清單自動扣除剩餘庫存</div>
-        </div>
-        <button class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="generateShoppingList()">⚡ 產生清單</button>
+      <div>
+        <strong style="color: var(--primary);">週日備餐與一週菜單</strong>
+        <div style="font-size: 0.78rem; color: #374151; margin-top: 2px;">點選「已煮」將自動扣除食材庫存；產生清單會彙整「待煮」菜單並自動扣除庫存</div>
       </div>
+      <div class="plan-top-actions">
+        <button class="btn btn-primary btn-sm" style="flex:1;" onclick="generateShoppingList()">⚡ 產生採買清單</button>
+        <button class="btn btn-danger btn-sm" onclick="clearAllPlans()">🗑️ 清空本週菜單</button>
+      </div>
+      <div id="plan-week-cost"></div>
     </div>
     <div id="plan-list"></div>
   </section>
@@ -311,7 +364,7 @@
   <section id="tab-inventory" class="tab-panel">
     <div id="inv-summary" class="inv-summary"></div>
     <div class="inv-rule-tip">
-      🔒 每個食材的「單位」僅能於 Google 試算表「食材庫存」工作表更改，食譜食材會自動套用這裡的單位設定。清空庫存或按用完時會將數量歸零，保留單位設定。
+      🔒 每個食材的「單位」僅能於 Google 試算表「食材庫存」更改。輸入食材「費用」後會自動算出單價供食譜計算料理費用；菜單點選「已煮」會自動扣除庫存，按「用完」或「清空庫存」會將數量歸零並保留單位與參考單價。
     </div>
     <div class="row" style="margin-bottom:10px;">
       <input id="inv-search" placeholder="搜尋庫存食材或備註..." oninput="renderInventory()" />
@@ -362,6 +415,7 @@
   const STORAGE_KEY_API = 'meal_pwa_api_url';
   const STORAGE_KEY_CACHE = 'meal_pwa_cache_v2';
   const CAT_ORDER = ['肉類', '葉菜', '根莖菇類', '蛋豆', '乾貨/其他'];
+  const RECIPE_CATS = ['主食', '主菜', '配菜', '湯品'];
   const ZONE_OPTIONS = ['冷藏最冷處', '冷藏中層', '冷藏中下層', '常溫陰涼', '冷凍'];
 
   let state = {
@@ -374,6 +428,11 @@
     storageZone: '全部',
     invFilter: '有庫存',
     showStorageHints: true
+  };
+
+  let invFormMeta = {
+    costEdited: false,
+    unitPriceManual: false
   };
 
   // ====== 初始化 ======
@@ -511,7 +570,7 @@
       if (data.status === 'ok') {
         saveCache(data);
         renderAll();
-        toast(data.actionMessage || successMsg, data.actionMessage ? 3200 : 2200);
+        toast(data.actionMessage || successMsg, data.actionMessage ? 3600 : 2200);
         return data;
       } else {
         toast('錯誤：' + data.message, 3500);
@@ -545,9 +604,38 @@
     return state.recipes.find(r => r.id === id);
   }
 
-  // ====== 日期、單位正規化與庫存單位查詢 ======
+  /**
+   * 讀取每日菜單的所有料理 ID 陣列（同時相容新版 dish_ids 與舊版 3 欄格式）
+   */
+  function getPlanDishIds(plan) {
+    if (!plan) return [];
+    const raw = String(plan.dish_ids || '').trim();
+    if (raw) {
+      return raw.split(/[;；,，]/).map(s => s.trim()).filter(Boolean);
+    }
+    return [plan.main_id, plan.side1_id, plan.side2_id]
+      .map(s => String(s || '').trim())
+      .filter(Boolean);
+  }
+
+  // ====== 數值、單位與費用計算工具 ======
+  function round1(n) {
+    return Math.round((Number(n) || 0) * 10) / 10;
+  }
   function round2(n) {
     return Math.round((Number(n) || 0) * 100) / 100;
+  }
+  function round4(n) {
+    return Math.round((Number(n) || 0) * 10000) / 10000;
+  }
+  function formatMoney(n) {
+    const val = round1(n);
+    return Number.isInteger(val) ? String(val) : val.toFixed(1);
+  }
+  function formatUnitPrice(n) {
+    const val = round2(n);
+    if (val > 0) return String(val);
+    return String(round4(n));
   }
 
   function normalizeUnit(u) {
@@ -565,14 +653,20 @@
     return rule ? String(rule.keyword || '').trim() : n;
   }
 
-  /**
-   * 依據「食材庫存」的設定找出該食材的固定單位（優先完全同名，其次保存庫同關鍵字）
-   */
+  function getEffectiveUnitPrice(inv) {
+    if (!inv) return null;
+    const up = parseFloat(inv.unit_price);
+    if (!isNaN(up) && up > 0) return up;
+    const c = parseFloat(inv.cost);
+    const a = parseFloat(inv.amount);
+    if (!isNaN(c) && c > 0 && !isNaN(a) && a > 0) return round4(c / a);
+    return null;
+  }
+
   function findInventoryItemByName(name) {
     const n = String(name || '').trim();
     if (!n) return null;
 
-    // 1. 完全同名（優先找有填單位的列）
     const exactWithUnit = state.inventory.find(inv =>
       String(inv.item_name || '').trim() === n && String(inv.unit || '').trim() !== ''
     );
@@ -583,7 +677,6 @@
     );
     if (exactAny) return exactAny;
 
-    // 2. 透過保存庫關鍵字對應（例如「去骨雞腿肉」對應庫存「雞腿肉」）
     const canon = getCanonicalKey(n);
     if (canon) {
       const canonMatch = state.inventory.find(inv =>
@@ -599,9 +692,84 @@
     return inv ? String(inv.unit || '').trim() : '';
   }
 
-  /**
-   * 即時計算採買清單每一項的：原需求量、尚有庫存量、扣除庫存後的淨需採購量
-   */
+  function getIngredientPriceInfo(name) {
+    const n = String(name || '').trim();
+    if (!n) return null;
+
+    const sortedInv = [...state.inventory].sort((a, b) =>
+      String(b.buy_date || '').localeCompare(String(a.buy_date || ''))
+    );
+
+    for (const inv of sortedInv) {
+      if (String(inv.item_name || '').trim() === n) {
+        const up = getEffectiveUnitPrice(inv);
+        if (up !== null) {
+          return { unitPrice: up, unit: String(inv.unit || '').trim() };
+        }
+      }
+    }
+
+    const canon = getCanonicalKey(n);
+    if (canon) {
+      for (const inv of sortedInv) {
+        if (getCanonicalKey(inv.item_name) === canon) {
+          const up = getEffectiveUnitPrice(inv);
+          if (up !== null) {
+            return { unitPrice: up, unit: String(inv.unit || '').trim() };
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  function calculateIngredientsCost(ingredientsList) {
+    let rawTotal = 0;
+    let pricedCount = 0;
+    const missingItems = [];
+    const breakdown = [];
+
+    ingredientsList.forEach(item => {
+      const name = String(item.name || '').trim();
+      if (!name) return;
+      const qty = parseFloat(item.amount) || 0;
+      const invUnit = getLockedUnitFromInventory(name);
+      const unit = invUnit || String(item.unit || '').trim();
+      const priceInfo = getIngredientPriceInfo(name);
+
+      let unitPrice = null;
+      let subtotal = null;
+      if (priceInfo && priceInfo.unitPrice > 0) {
+        const unitMatches = !unit || !priceInfo.unit || normalizeUnit(unit) === normalizeUnit(priceInfo.unit);
+        if (unitMatches) {
+          unitPrice = priceInfo.unitPrice;
+          subtotal = round1(qty * unitPrice);
+          rawTotal += qty * unitPrice;
+          pricedCount++;
+        } else {
+          missingItems.push(name);
+        }
+      } else {
+        missingItems.push(name);
+      }
+
+      breakdown.push({ name, amount: item.amount, qty, unit, unitPrice, subtotal });
+    });
+
+    return {
+      totalCost: round1(rawTotal),
+      hasAnyPrice: pricedCount > 0,
+      allPriced: breakdown.length > 0 && missingItems.length === 0,
+      missingItems,
+      breakdown
+    };
+  }
+
+  function calculateRecipeCost(recipe) {
+    if (!recipe) return { totalCost: 0, hasAnyPrice: false, allPriced: false, missingItems: [], breakdown: [] };
+    return calculateIngredientsCost(parseIngredientsString(recipe.ingredients));
+  }
+
   function computeShoppingWithInventory() {
     const pool = state.inventory
       .map(inv => ({
@@ -659,6 +827,14 @@
         ? diffUnitMatches.map(p => `${p.totalAmount} ${p.unit}`).join(' + ')
         : '';
 
+      const priceInfo = getIngredientPriceInfo(targetName);
+      let estCost = null;
+      if (priceInfo && priceInfo.unitPrice > 0 && needed > 0) {
+        if (!priceInfo.unit || normalizeUnit(priceInfo.unit) === targetNormUnit) {
+          estCost = round1(needed * priceInfo.unitPrice);
+        }
+      }
+
       const enriched = {
         ...item,
         rawAmount,
@@ -666,7 +842,8 @@
         deducted,
         stockAvailable,
         stockUnit,
-        diffUnitSummary
+        diffUnitSummary,
+        estCost
       };
 
       if (needed > 0) {
@@ -746,14 +923,10 @@
     }).join('、');
   }
 
-  /**
-   * 建構食譜用食材選單：優先列出「食材庫存」所有食材並標示固定單位
-   */
   function getRecipeIngredientCatalog() {
     const invGroupMap = {};
     const seen = new Set();
 
-    // 1. 優先收錄「食材庫存」內的食材（含 0 庫存，作為單位主檔）
     state.inventory.forEach(inv => {
       const name = String(inv.item_name || '').trim();
       if (!name || seen.has(name)) return;
@@ -776,7 +949,6 @@
       groups.push({ label: `📦 庫存設定｜${cat}`, items: invGroupMap[cat] });
     });
 
-    // 2. 補充保存庫或舊食譜中有、但尚未建進「食材庫存」的食材（標註未設定單位）
     const unlinked = [];
     state.storageGuide.forEach(s => {
       const kw = String(s.keyword || '').trim();
@@ -834,13 +1006,13 @@
     const prevUnit = String(item.unit || '').trim();
     const unitChanged = Boolean(item.name && hasLocked && prevUnit && normalizeUnit(prevUnit) !== normalizeUnit(lockedUnit));
 
-    let unitDisplay = '🔒 選食材自動帶入';
+    let unitDisplay = '🔒 自動帶入';
     let unitCls = 'ing-unit-locked';
     if (item.name) {
       if (hasLocked) {
         unitDisplay = `🔒 ${lockedUnit}`;
       } else {
-        unitDisplay = '⚠️ 請至試算表設單位';
+        unitDisplay = '⚠️ 未設單位';
         unitCls = 'ing-unit-locked missing';
       }
     }
@@ -852,8 +1024,9 @@
           <button type="button" class="btn btn-danger ing-del-btn" onclick="removeIngRow(this)" title="移除">✕</button>
         </div>
         <div class="ing-row-bottom">
-          <input class="ing-amount" type="number" step="0.1" inputmode="decimal" placeholder="數量" value="${esc(item.amount)}" />
+          <input class="ing-amount" type="number" step="0.1" inputmode="decimal" placeholder="數量" value="${esc(item.amount)}" oninput="updateRecipeFormCostPreview()" />
           <div class="${unitCls}" data-unit="${esc(lockedUnit)}" title="單位依據「食材庫存」設定帶入，不可更動">${esc(unitDisplay)}</div>
+          <div class="ing-row-cost muted">--</div>
         </div>
         <div class="ing-unit-diff-note" style="display:${unitChanged ? 'block' : 'none'};">
           ${unitChanged ? `已依「食材庫存」帶入單位「${esc(lockedUnit)}」（原食譜為「${esc(prevUnit)}」），請確認數量是否需調整` : ''}
@@ -866,6 +1039,7 @@
     const wrap = document.getElementById('rc-ing-rows');
     if (!wrap) return;
     wrap.insertAdjacentHTML('beforeend', buildIngredientRowHtml(item));
+    updateRecipeFormCostPreview();
   }
 
   function removeIngRow(btn) {
@@ -878,13 +1052,15 @@
       const unitBox = row.querySelector('.ing-unit-locked');
       unitBox.className = 'ing-unit-locked';
       unitBox.dataset.unit = '';
-      unitBox.textContent = '🔒 選食材自動帶入';
+      unitBox.textContent = '🔒 自動帶入';
       const note = row.querySelector('.ing-unit-diff-note');
       note.style.display = 'none';
       note.textContent = '';
+      updateRecipeFormCostPreview();
       return;
     }
     row.remove();
+    updateRecipeFormCostPreview();
   }
 
   function onRecipeIngSelectChange(sel) {
@@ -896,9 +1072,10 @@
     if (!name) {
       unitBox.className = 'ing-unit-locked';
       unitBox.dataset.unit = '';
-      unitBox.textContent = '🔒 選食材自動帶入';
+      unitBox.textContent = '🔒 自動帶入';
       note.style.display = 'none';
       note.textContent = '';
+      updateRecipeFormCostPreview();
       return;
     }
 
@@ -912,10 +1089,59 @@
     } else {
       unitBox.className = 'ing-unit-locked missing';
       unitBox.dataset.unit = '';
-      unitBox.textContent = '⚠️ 請至試算表設單位';
+      unitBox.textContent = '⚠️ 未設單位';
       note.style.display = 'block';
       note.textContent = `「${name}」尚未在 Google 試算表「食材庫存」設定單位，請先設定並同步。`;
     }
+    updateRecipeFormCostPreview();
+  }
+
+  function updateRecipeFormCostPreview() {
+    const rows = document.querySelectorAll('#rc-ing-rows .ing-row');
+    const previewBox = document.getElementById('rc-cost-preview');
+    if (!previewBox) return;
+
+    const list = [];
+    rows.forEach(row => {
+      const name = row.querySelector('.ing-select').value.trim();
+      const amtRaw = row.querySelector('.ing-amount').value.trim();
+      const costEl = row.querySelector('.ing-row-cost');
+
+      if (!name) {
+        costEl.className = 'ing-row-cost muted';
+        costEl.textContent = '--';
+        return;
+      }
+
+      const qty = amtRaw !== '' ? (parseFloat(amtRaw) || 0) : 0;
+      const lockedUnit = getLockedUnitFromInventory(name);
+      list.push({ name, amount: qty, unit: lockedUnit });
+
+      const priceInfo = getIngredientPriceInfo(name);
+      if (priceInfo && priceInfo.unitPrice > 0 && (!lockedUnit || !priceInfo.unit || normalizeUnit(lockedUnit) === normalizeUnit(priceInfo.unit))) {
+        costEl.className = 'ing-row-cost';
+        costEl.textContent = `$${formatMoney(qty * priceInfo.unitPrice)}`;
+      } else {
+        costEl.className = 'ing-row-cost muted';
+        costEl.textContent = '無費用';
+      }
+    });
+
+    const calc = calculateIngredientsCost(list);
+    if (!list.length) {
+      previewBox.innerHTML = '<span>💰 預估本道料理費用</span><strong>$0</strong>';
+      return;
+    }
+
+    const missingNote = calc.missingItems.length
+      ? `<div class="cost-preview-sub">另有 ${calc.missingItems.length} 項（${esc(calc.missingItems.join('、'))}）尚未在「食材庫存」輸入費用</div>`
+      : '';
+
+    previewBox.innerHTML = `
+      <span>💰 預估本道料理費用</span>
+      <strong>${calc.hasAnyPrice ? `約 $${formatMoney(calc.totalCost)}` : '尚未設定食材費用'}</strong>
+      ${missingNote}
+    `;
   }
 
   function collectIngredientsFromForm() {
@@ -944,117 +1170,320 @@
     };
   }
 
-  // ====== 1. 本週菜單渲染 ======
-  function renderPlan() {
-    const el = document.getElementById('plan-list');
-    if (!state.weeklyPlan.length) {
-      el.innerHTML = '<div class="empty-tip">尚未設定本週菜單，請點右上角 🔄 同步或 ⚙️ 檢查連線</div>';
+  // ====== 1. 本週菜單渲染（自由增減每日料理數＋已煮自動扣庫存＋一鍵清空） ======
+  function buildPlanRecipeOptionsHtml(selectedId = '') {
+    const grouped = {};
+    state.recipes.forEach(r => {
+      const cat = r.category || '其他';
+      if (!grouped[cat]) grouped[cat] = [];
+      grouped[cat].push(r);
+    });
+
+    const catKeys = Object.keys(grouped).sort((a, b) => {
+      const ia = RECIPE_CATS.indexOf(a), ib = RECIPE_CATS.indexOf(b);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+
+    return [
+      `<option value="" ${!selectedId ? 'selected' : ''}>-- 請選擇料理 --</option>`,
+      ...catKeys.map(cat =>
+        `<optgroup label="${esc(cat)}">${
+          grouped[cat].map(r => {
+            const c = calculateRecipeCost(r);
+            const priceTxt = c.hasAnyPrice ? `｜約$${formatMoney(c.totalCost)}` : '';
+            return `<option value="${esc(r.id)}" ${r.id === selectedId ? 'selected' : ''}>${esc(r.name)}（${esc(r.pot_layer || '電鍋')}${priceTxt}）</option>`;
+          }).join('')
+        }</optgroup>`
+      )
+    ].join('');
+  }
+
+  function buildPlanDishRowHtml(selectedId = '', idx = 1) {
+    return `
+      <div class="plan-dish-row">
+        <span class="plan-dish-num">第 ${idx} 道</span>
+        <select class="plan-dish-select" onchange="updatePlanFormSummary()">
+          ${buildPlanRecipeOptionsHtml(selectedId)}
+        </select>
+        <button type="button" class="btn btn-danger ing-del-btn" onclick="removePlanDishRow(this)" title="移除此道">✕</button>
+      </div>
+    `;
+  }
+
+  function renumberPlanDishRows() {
+    const wrap = document.getElementById('plan-dish-rows');
+    if (!wrap) return;
+    const rows = wrap.querySelectorAll('.plan-dish-row');
+    const emptyEl = wrap.querySelector('.plan-empty-row');
+    if (rows.length === 0) {
+      if (!emptyEl) {
+        wrap.innerHTML = '<div class="plan-empty-row">本日尚未安排料理，請點擊下方「＋ 新增一道料理」</div>';
+      }
+    } else {
+      if (emptyEl) emptyEl.remove();
+      rows.forEach((row, i) => {
+        const num = row.querySelector('.plan-dish-num');
+        if (num) num.textContent = `第 ${i + 1} 道`;
+      });
+    }
+  }
+
+  function addPlanDishRow(selectedId = '') {
+    const wrap = document.getElementById('plan-dish-rows');
+    if (!wrap) return;
+    const emptyEl = wrap.querySelector('.plan-empty-row');
+    if (emptyEl) emptyEl.remove();
+    const count = wrap.querySelectorAll('.plan-dish-row').length;
+    wrap.insertAdjacentHTML('beforeend', buildPlanDishRowHtml(selectedId, count + 1));
+    updatePlanFormSummary();
+  }
+
+  function removePlanDishRow(btn) {
+    const row = btn.closest('.plan-dish-row');
+    if (row) row.remove();
+    renumberPlanDishRows();
+    updatePlanFormSummary();
+  }
+
+  function clearPlanFormDishes() {
+    const wrap = document.getElementById('plan-dish-rows');
+    if (!wrap) return;
+    wrap.innerHTML = '<div class="plan-empty-row">本日已清空，按「儲存變更」套用或點擊下方「＋ 新增一道料理」</div>';
+    updatePlanFormSummary();
+  }
+
+  function updatePlanFormSummary() {
+    const box = document.getElementById('plan-form-summary');
+    if (!box) return;
+    const selects = document.querySelectorAll('#plan-dish-rows .plan-dish-select');
+    const selectedRecipes = Array.from(selects)
+      .map(s => recipeById(s.value))
+      .filter(Boolean);
+
+    if (!selectedRecipes.length) {
+      box.innerHTML = '<span>本日共 <strong>0</strong> 道料理</span><span style="font-size:0.8rem;">不開伙／尚未安排</span>';
       return;
     }
 
+    const maxWater = Math.max(...selectedRecipes.map(r => Number(r.water_cups || 0)), 1);
+    let totalCost = 0;
+    let hasPrice = false;
+    let missingCount = 0;
+    selectedRecipes.forEach(r => {
+      const c = calculateRecipeCost(r);
+      if (c.hasAnyPrice) { totalCost += c.totalCost; hasPrice = true; }
+      if (c.missingItems.length > 0) missingCount += c.missingItems.length;
+    });
+
+    box.innerHTML = `
+      <span>共 <strong>${selectedRecipes.length}</strong> 道｜外鍋 <strong>${maxWater}</strong> 杯水</span>
+      <strong>${hasPrice ? `約 $${formatMoney(totalCost)}${missingCount ? '+' : ''}` : '未設費用'}</strong>
+    `;
+  }
+
+  function renderPlan() {
+    const el = document.getElementById('plan-list');
+    const weekCostEl = document.getElementById('plan-week-cost');
+
+    if (!state.weeklyPlan.length) {
+      el.innerHTML = '<div class="empty-tip">尚未設定本週菜單，請點右上角 🔄 同步或 ⚙️ 檢查連線</div>';
+      if (weekCostEl) weekCostEl.innerHTML = '';
+      return;
+    }
+
+    let weekTotalCost = 0;
+    let weekHasPrice = false;
+    let weekHasMissing = false;
+
     el.innerHTML = state.weeklyPlan.map(plan => {
-      const slots = [
-        { label: '主食', r: recipeById(plan.main_id) },
-        { label: '菜1', r: recipeById(plan.side1_id) },
-        { label: '菜2/湯', r: recipeById(plan.side2_id) }
-      ];
-      const maxWater = Math.max(...slots.map(s => Number(s.r?.water_cups || 0)), 1);
+      const dishIds = getPlanDishIds(plan);
+      const dishes = dishIds.map(id => recipeById(id)).filter(Boolean);
+      const maxWater = dishes.length ? Math.max(...dishes.map(r => Number(r.water_cups || 0)), 1) : 0;
       const done = plan.status === '已完成';
+
+      let dayCost = 0;
+      let dayHasPrice = false;
+      let dayMissing = false;
+
+      const dishHtml = dishes.length ? dishes.map(r => {
+        const costInfo = calculateRecipeCost(r);
+        if (costInfo.hasAnyPrice) {
+          dayCost += costInfo.totalCost;
+          dayHasPrice = true;
+          weekTotalCost += costInfo.totalCost;
+          weekHasPrice = true;
+        }
+        if (costInfo.missingItems.length > 0) {
+          dayMissing = true;
+          weekHasMissing = true;
+        }
+
+        const costTag = costInfo.hasAnyPrice
+          ? `<span class="badge badge-amber">$${formatMoney(costInfo.totalCost)}${costInfo.missingItems.length ? '+' : ''}</span>`
+          : '';
+
+        return `
+          <div class="dish-item" onclick="openRecipeDetail('${esc(r.id)}')">
+            <div>
+              <span class="dish-slot">${esc(r.category || '料理')}</span>
+              <strong>${esc(r.name)}</strong>
+            </div>
+            <div class="dish-right">
+              ${costTag}
+              <span class="badge badge-gray">${esc(r.pot_layer || '電鍋')}</span>
+            </div>
+          </div>
+        `;
+      }).join('') : `
+        <div class="dish-item empty-slot" onclick="openPlanForm('${esc(plan.day_key)}')">
+          ＋ 尚未安排料理，點擊新增
+        </div>
+      `;
+
+      const dayCostBadge = dayHasPrice
+        ? `<span class="badge badge-amber">約 $${formatMoney(dayCost)}${dayMissing ? '+' : ''}</span>`
+        : '';
 
       return `
         <div class="card">
           <div class="row">
-            <div>
+            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
               <strong>${esc(plan.day_label)}</strong>
-              <span class="badge badge-blue" style="margin-left:6px;">外鍋 ${maxWater} 杯水</span>
+              ${dishes.length ? `<span class="badge badge-green">${dishes.length} 道</span>` : ''}
+              ${maxWater > 0 ? `<span class="badge badge-blue">外鍋 ${maxWater} 杯水</span>` : ''}
+              ${dayCostBadge}
             </div>
-            <div style="display:flex; gap:6px;">
+            <div style="display:flex; gap:6px; flex-shrink:0;">
               <button class="btn btn-sm ${done ? 'btn-soft' : 'btn-outline'}" onclick="togglePlanStatus('${esc(plan.day_key)}')">
                 ${done ? '✓ 已煮' : '待煮'}
               </button>
-              <button class="btn btn-sm btn-soft" onclick="openPlanForm('${esc(plan.day_key)}')">換菜</button>
+              <button class="btn btn-sm btn-soft" onclick="openPlanForm('${esc(plan.day_key)}')">編輯</button>
             </div>
           </div>
-          ${slots.map(s => s.r ? `
-            <div class="dish-item" onclick="openRecipeDetail('${esc(s.r.id)}')">
-              <div>
-                <span class="dish-slot">${s.label}</span>
-                <strong>${esc(s.r.name)}</strong>
-              </div>
-              <span class="badge badge-gray">${esc(s.r.pot_layer || '電鍋')}</span>
-            </div>
-          ` : `
-            <div class="dish-item" style="color:var(--muted);">
-              <span><span class="dish-slot">${s.label}</span>未安排</span>
-            </div>
-          `).join('')}
+          ${dishHtml}
         </div>
       `;
     }).join('');
+
+    if (weekCostEl) {
+      if (weekHasPrice) {
+        weekCostEl.innerHTML = `
+          <div class="plan-week-cost">
+            <span>💰 本週預估總餐費${weekHasMissing ? '（部分食材未填費用）' : ''}</span>
+            <strong>約 $${formatMoney(weekTotalCost)}${weekHasMissing ? '+' : ''}</strong>
+          </div>
+        `;
+      } else {
+        weekCostEl.innerHTML = '';
+      }
+    }
   }
 
   async function togglePlanStatus(dayKey) {
     const plan = state.weeklyPlan.find(p => p.day_key === dayKey);
     if (!plan) return;
-    const updated = { ...plan, status: plan.status === '已完成' ? '待煮' : '已完成' };
-    await postAction({ action: 'savePlan', data: updated });
+
+    const currentlyDone = plan.status === '已完成';
+    const dishIds = getPlanDishIds(plan);
+    const nextStatus = currentlyDone ? '待煮' : '已完成';
+
+    if (currentlyDone) {
+      if (dishIds.length > 0 && !confirm(`確定將「${plan.day_label}」改回「待煮」嗎？
+系統會自動補回該日菜單的食材庫存。`)) {
+        return;
+      }
+      await postAction(
+        { action: 'togglePlanStatus', day_key: dayKey, status: nextStatus },
+        '正在改回待煮並補回庫存...'
+      );
+    } else {
+      await postAction(
+        { action: 'togglePlanStatus', day_key: dayKey, status: nextStatus },
+        '正在標記已煮並自動扣除庫存...'
+      );
+    }
   }
 
   function openPlanForm(dayKey) {
     const plan = state.weeklyPlan.find(p => p.day_key === dayKey);
-    const options = (selectedId) =>
-      '<option value="">（無）</option>' +
-      state.recipes.map(r => `<option value="${esc(r.id)}" ${r.id === selectedId ? 'selected' : ''}>[${esc(r.category)}] ${esc(r.name)} (${esc(r.pot_layer)})</option>`).join('');
+    if (!plan) return;
+    const dishIds = getPlanDishIds(plan);
+    const isDone = plan.status === '已完成';
+
+    const rowsHtml = dishIds.length
+      ? dishIds.map((id, i) => buildPlanDishRowHtml(id, i + 1)).join('')
+      : '<div class="plan-empty-row">本日尚未安排料理，請點擊下方「＋ 新增一道料理」</div>';
 
     openModal(`
-      <h3 style="margin-top:0;">編輯 ${esc(plan.day_label)}</h3>
-      <label>主食 / 炊飯</label>
-      <select id="plan-main">${options(plan.main_id)}</select>
-      <label>配菜 1 / 主菜</label>
-      <select id="plan-side1">${options(plan.side1_id)}</select>
-      <label>配菜 2 / 湯品</label>
-      <select id="plan-side2">${options(plan.side2_id)}</select>
+      <h3 style="margin-top:0;">編輯 ${esc(plan.day_label)} 料理</h3>
+      ${isDone ? '<div class="warn-banner">⚠️ 本日已標記「已煮」並扣除過庫存。若想換菜並重新扣除庫存，建議先點「✓ 已煮」改回「待煮」再調整。</div>' : ''}
+      <div id="plan-dish-rows" class="ing-rows-wrap">
+        ${rowsHtml}
+      </div>
+      <button type="button" class="btn btn-soft btn-sm btn-block" onclick="addPlanDishRow()">＋ 新增一道料理</button>
+      <div id="plan-form-summary" class="cost-preview-box"></div>
       <div style="margin-top:16px; display:flex; gap:8px;">
-        <button class="btn btn-primary btn-block" onclick="submitPlanForm('${esc(dayKey)}')">儲存變更</button>
+        <button class="btn btn-primary" style="flex:1;" onclick="submitPlanForm('${esc(dayKey)}')">儲存變更</button>
+        <button class="btn btn-danger btn-sm" onclick="clearPlanFormDishes()">清空本日</button>
         <button class="btn btn-outline" onclick="closeModal()">取消</button>
       </div>
     `);
+
+    updatePlanFormSummary();
   }
 
   async function submitPlanForm(dayKey) {
     const plan = state.weeklyPlan.find(p => p.day_key === dayKey);
+    if (!plan) return;
+
+    const selects = document.querySelectorAll('#plan-dish-rows .plan-dish-select');
+    const dishIds = Array.from(selects)
+      .map(s => s.value.trim())
+      .filter(Boolean);
+
     const data = {
-      ...plan,
-      main_id: document.getElementById('plan-main').value,
-      side1_id: document.getElementById('plan-side1').value,
-      side2_id: document.getElementById('plan-side2').value
+      day_key: plan.day_key,
+      day_label: plan.day_label,
+      dish_ids: dishIds.join('; '),
+      status: plan.status || '待煮'
     };
     closeModal();
     await postAction({ action: 'savePlan', data });
   }
 
+  async function clearAllPlans() {
+    const hasAnyDishOrDone = state.weeklyPlan.some(p => getPlanDishIds(p).length > 0 || p.status === '已完成');
+    if (!hasAnyDishOrDone) return toast('本週菜單目前已經是空的');
+    if (!confirm('確定要一次清空每天的菜單並重設為「待煮」嗎？
+（不會影響個人食譜庫與現有食材庫存）')) return;
+    await postAction({ action: 'clearAllPlans' }, '正在清空本週菜單...', '已清空本週所有菜單');
+  }
+
   async function generateShoppingList() {
-    await postAction({ action: 'generateShoppingList' }, '正在彙整本週食材與保存方式...');
+    await postAction({ action: 'generateShoppingList' }, '正在彙整「待煮」菜單食材...');
     switchTab('shopping');
   }
 
-  // ====== 2. 採買清單渲染（自動即時扣除剩餘庫存並顯示尚有庫存量） ======
+  // ====== 2. 採買清單渲染 ======
   function renderShopping() {
     const el = document.getElementById('shopping-list');
     const { toBuyItems, coveredItems, otherStockItems } = computeShoppingWithInventory();
 
     if (!state.shoppingList.length && !otherStockItems.length) {
-      el.innerHTML = '<div class="empty-tip">採買清單目前是空的，請回「本週菜單」點擊 ⚡ 產生清單</div>';
+      el.innerHTML = '<div class="empty-tip">採買清單目前是空的，請回「本週菜單」點擊 ⚡ 產生採買清單</div>';
       return;
     }
 
     const uncheckedBuyCount = toBuyItems.filter(i => !isTrue(i.checked)).length;
+    const estBuyTotal = round1(toBuyItems.reduce((sum, i) => sum + (i.estCost || 0), 0));
+    const hasEstBuy = toBuyItems.some(i => i.estCost !== null);
+
     const summaryHtml = state.shoppingList.length ? `
       <div class="shop-summary-bar">
         <span>🛒 待採購 <strong>${uncheckedBuyCount}</strong> 項</span>
         <span>｜</span>
         <span>✅ 庫存已足 <strong>${coveredItems.length}</strong> 項</span>
-        <span style="margin-left:auto; font-size:0.74rem; color:var(--primary);">已自動扣除剩餘庫存</span>
+        ${hasEstBuy ? `<span>｜</span><span>💰 預估 <strong>$${formatMoney(estBuyTotal)}</strong></span>` : ''}
       </div>
     ` : '';
 
@@ -1085,9 +1514,10 @@
             const stockBadge = item.deducted > 0
               ? `<span class="badge badge-amber">📦 尚有庫存 ${esc(item.stockAvailable)} ${esc(item.stockUnit)}</span>`
               : (item.diffUnitSummary ? `<span class="badge badge-amber">📦 尚有庫存 ${esc(item.diffUnitSummary)}（單位不同）</span>` : '');
-            const rawHint = item.deducted > 0
-              ? `<div class="shop-amt-sub">原需 ${esc(item.rawAmount)} ${esc(item.unit)}</div>`
-              : '';
+            const subParts = [];
+            if (item.deducted > 0) subParts.push(`原需 ${item.rawAmount} ${item.unit}`);
+            if (item.estCost !== null) subParts.push(`估 $${formatMoney(item.estCost)}`);
+            const rawHint = subParts.length ? `<div class="shop-amt-sub">${esc(subParts.join('｜'))}</div>` : '';
 
             return `
               <div class="shop-item ${checked ? 'checked' : ''}">
@@ -1212,7 +1642,7 @@
     if (res) switchTab('inventory');
   }
 
-  // ====== 3. 食材庫存管理（單位鎖定，僅能從 Google 試算表更改） ======
+  // ====== 3. 食材庫存管理 ======
   function renderInventory() {
     const inStockItems = state.inventory.filter(item => (parseFloat(item.amount) || 0) > 0);
     const zeroItemsCount = state.inventory.length - inStockItems.length;
@@ -1220,7 +1650,15 @@
       const diff = diffDaysFromToday(item.expiry_date);
       return diff !== null && diff <= 2;
     }).length;
-    const coldCount = inStockItems.filter(item => String(item.storage_zone || '').includes('冷藏')).length;
+
+    const stockValue = round1(inStockItems.reduce((sum, item) => {
+      const up = getEffectiveUnitPrice(item);
+      const amt = parseFloat(item.amount) || 0;
+      if (up !== null && amt > 0) return sum + amt * up;
+      const c = parseFloat(item.cost);
+      if (!isNaN(c) && c > 0) return sum + c;
+      return sum;
+    }, 0));
 
     document.getElementById('inv-summary').innerHTML = `
       <div class="inv-stat">
@@ -1232,8 +1670,8 @@
         <div class="inv-stat-label">2天內到期</div>
       </div>
       <div class="inv-stat">
-        <div class="inv-stat-num">${coldCount}</div>
-        <div class="inv-stat-label">冷藏佔用項</div>
+        <div class="inv-stat-num">$${formatMoney(stockValue)}</div>
+        <div class="inv-stat-label">現有庫存估值</div>
       </div>
     `;
 
@@ -1247,7 +1685,9 @@
       .map(item => ({
         ...item,
         _amt: round2(parseFloat(item.amount) || 0),
-        _diff: diffDaysFromToday(item.expiry_date)
+        _diff: diffDaysFromToday(item.expiry_date),
+        _up: getEffectiveUnitPrice(item),
+        _cost: parseFloat(item.cost)
       }))
       .filter(item => {
         let matchFilter = true;
@@ -1262,7 +1702,6 @@
         return matchFilter && matchQ;
       })
       .sort((a, b) => {
-        // 有庫存排前面，再依到期日排序
         if ((a._amt > 0) !== (b._amt > 0)) return a._amt > 0 ? -1 : 1;
         const da = a._diff === null ? 9999 : a._diff;
         const db = b._diff === null ? 9999 : b._diff;
@@ -1272,7 +1711,7 @@
     const el = document.getElementById('inv-list');
     if (!filtered.length) {
       if (state.invFilter === '有庫存' && zeroItemsCount > 0) {
-        el.innerHTML = `<div class="empty-tip">目前沒有剩餘庫存<br><span style="font-size:0.8rem;">（尚有 ${zeroItemsCount} 項已歸零食材保留單位設定，可點上方「全部」快速補貨）</span></div>`;
+        el.innerHTML = `<div class="empty-tip">目前沒有剩餘庫存<br><span style="font-size:0.8rem;">（尚有 ${zeroItemsCount} 項已歸零食材保留單位與單價，可點上方「全部」快速補貨）</span></div>`;
       } else {
         el.innerHTML = '<div class="empty-tip">目前沒有庫存紀錄，可在 Google 試算表「食材庫存」建立食材與單位後同步</div>';
       }
@@ -1304,8 +1743,20 @@
       }
 
       const unitBadge = unitStr
-        ? `<span class="badge badge-gray">🔒 單位：${esc(unitStr)}</span>`
+        ? `<span class="badge badge-gray">🔒 ${esc(unitStr)}</span>`
         : `<span class="badge badge-red">⚠️ 未設單位（請至試算表填寫）</span>`;
+
+      let priceBadge = '';
+      if (item._up !== null) {
+        const upTxt = `$${formatUnitPrice(item._up)}/${unitStr || '單位'}`;
+        if (hasStock && !isNaN(item._cost) && item._cost > 0) {
+          priceBadge = `<span class="badge badge-amber">💰 $${formatMoney(item._cost)}（${esc(upTxt)}）</span>`;
+        } else {
+          priceBadge = `<span class="badge badge-amber">💰 單價 ${esc(upTxt)}</span>`;
+        }
+      } else if (!isNaN(item._cost) && item._cost > 0) {
+        priceBadge = `<span class="badge badge-amber">💰 $${formatMoney(item._cost)}</span>`;
+      }
 
       return `
         <div class="${cardCls}">
@@ -1325,6 +1776,7 @@
             ${item.category ? `<span class="badge badge-gray">${esc(item.category)}</span>` : ''}
             ${item.storage_zone ? `<span class="badge badge-blue">🧊 ${esc(item.storage_zone)}</span>` : ''}
             ${unitBadge}
+            ${priceBadge}
             ${expiryBadge}
           </div>
           ${hasStock ? `
@@ -1382,11 +1834,18 @@
       item_name: '',
       amount: '',
       unit: '',
+      cost: '',
+      unit_price: '',
       category: '葉菜',
       storage_zone: '冷藏中層',
       buy_date: getTodayStr(),
       expiry_date: '',
       note: ''
+    };
+
+    invFormMeta = {
+      costEdited: false,
+      unitPriceManual: false
     };
 
     const { html: nameOpts, isCustom: isCustomName } = buildInventoryNameSelectOptions(item.item_name);
@@ -1396,9 +1855,13 @@
       const rule = findStorageRuleByName(item.item_name);
       return (rule && Number(rule.max_days) > 0) ? addDaysToDateStr(buyVal, Number(rule.max_days)) : '';
     })();
+    const hasStock = (parseFloat(item.amount) || 0) > 0;
+    const effUnitPrice = getEffectiveUnitPrice(item);
+    const costDisplay = (hasStock && parseFloat(item.cost) > 0) ? item.cost : '';
+    const unitPriceDisplay = effUnitPrice !== null ? effUnitPrice : '';
 
     openModal(`
-      <h3 style="margin-top:0;">${isEdit ? ((parseFloat(item.amount) || 0) > 0 ? '編輯' : '補貨') : '新增'}食材庫存</h3>
+      <h3 style="margin-top:0;">${isEdit ? (hasStock ? '編輯' : '補貨') : '新增'}食材庫存</h3>
 
       <label>食材名稱</label>
       ${isEdit ? `
@@ -1414,7 +1877,7 @@
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         <div>
           <label>剩餘數量</label>
-          <input id="inv-amt" type="number" step="0.1" inputmode="decimal" value="${(parseFloat(item.amount) || 0) > 0 ? esc(item.amount) : ''}" placeholder="例如：150" />
+          <input id="inv-amt" type="number" step="0.1" inputmode="decimal" value="${hasStock ? esc(item.amount) : ''}" placeholder="例如：300" oninput="onInvAmountInput()" />
         </div>
         <div>
           <label>單位（鎖定）</label>
@@ -1423,7 +1886,18 @@
           </div>
         </div>
       </div>
-      <div class="field-note">單位只能從 Google 試算表「食材庫存」工作表更改，無法在此頁面修改。</div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div>
+          <label>購入費用（元）</label>
+          <input id="inv-cost" type="number" step="1" inputmode="decimal" value="${esc(costDisplay)}" placeholder="例如：120" oninput="onInvCostInput()" />
+        </div>
+        <div>
+          <label id="inv-up-label">單價（元／${esc(currentUnit || '單位')}）</label>
+          <input id="inv-unit-price" type="number" step="0.01" inputmode="decimal" value="${esc(unitPriceDisplay)}" placeholder="自動計算或手填" oninput="onInvUnitPriceInput()" />
+        </div>
+      </div>
+      <div class="field-note">輸入「數量」與「購入費用」會自動計算單價供食譜估算料理費用；單純修改剩餘數量時不會影響原單價。</div>
 
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         <div>
@@ -1457,17 +1931,47 @@
     `);
   }
 
+  function onInvAmountInput() {
+    if (invFormMeta.unitPriceManual) return;
+    const amt = parseFloat(document.getElementById('inv-amt').value);
+    const cost = parseFloat(document.getElementById('inv-cost').value);
+    const upEl = document.getElementById('inv-unit-price');
+    const currentUp = parseFloat(upEl.value);
+
+    if ((invFormMeta.costEdited || isNaN(currentUp) || currentUp <= 0) && !isNaN(cost) && cost > 0 && !isNaN(amt) && amt > 0) {
+      upEl.value = round4(cost / amt);
+    }
+  }
+
+  function onInvCostInput() {
+    invFormMeta.costEdited = true;
+    invFormMeta.unitPriceManual = false;
+    const amt = parseFloat(document.getElementById('inv-amt').value);
+    const cost = parseFloat(document.getElementById('inv-cost').value);
+    const upEl = document.getElementById('inv-unit-price');
+    if (!isNaN(cost) && cost > 0 && !isNaN(amt) && amt > 0) {
+      upEl.value = round4(cost / amt);
+    }
+  }
+
+  function onInvUnitPriceInput() {
+    invFormMeta.unitPriceManual = true;
+  }
+
   function onInvNameChange() {
     const sel = document.getElementById('inv-name-sel');
     if (!sel) return;
     const customInput = document.getElementById('inv-name-custom');
     const unitDisplay = document.getElementById('inv-unit-display');
+    const upLabel = document.getElementById('inv-up-label');
+    const upEl = document.getElementById('inv-unit-price');
     const isCustom = sel.value === '__CUSTOM__';
     customInput.style.display = isCustom ? 'block' : 'none';
 
     if (isCustom) {
       unitDisplay.className = 'locked-field missing';
       unitDisplay.innerHTML = '<span>🔒 請至試算表設定</span>';
+      if (upLabel) upLabel.textContent = '單價（元／單位）';
       customInput.focus();
       return;
     }
@@ -1476,18 +1980,25 @@
     if (!name) {
       unitDisplay.className = 'locked-field missing';
       unitDisplay.innerHTML = '<span>🔒 僅能從試算表設定</span>';
+      if (upLabel) upLabel.textContent = '單價（元／單位）';
       return;
     }
 
-    // 帶入既有「食材庫存」的單位與設定
     const invItem = findInventoryItemByName(name);
     const lockedUnit = invItem ? String(invItem.unit || '').trim() : '';
     if (lockedUnit) {
       unitDisplay.className = 'locked-field';
       unitDisplay.innerHTML = `<span>🔒 ${esc(lockedUnit)}</span>`;
+      if (upLabel) upLabel.textContent = `單價（元／${lockedUnit}）`;
     } else {
       unitDisplay.className = 'locked-field missing';
       unitDisplay.innerHTML = '<span>🔒 請至試算表設定</span>';
+      if (upLabel) upLabel.textContent = '單價（元／單位）';
+    }
+
+    if (invItem && !invFormMeta.costEdited && !invFormMeta.unitPriceManual) {
+      const effUp = getEffectiveUnitPrice(invItem);
+      if (effUp !== null && upEl) upEl.value = effUp;
     }
 
     if (invItem) {
@@ -1537,11 +2048,23 @@
     const amtVal = parseFloat(document.getElementById('inv-amt').value);
     const amount = isNaN(amtVal) ? 0 : round2(amtVal);
 
-    // 不從前端傳送修改單位；後端會強制保留 Google 試算表上的單位設定
+    const costRaw = document.getElementById('inv-cost').value.trim();
+    const costVal = costRaw !== '' ? parseFloat(costRaw) : NaN;
+    const cost = (!isNaN(costVal) && costVal >= 0) ? round1(costVal) : '';
+
+    const upRaw = document.getElementById('inv-unit-price').value.trim();
+    const upVal = upRaw !== '' ? parseFloat(upRaw) : NaN;
+    let unit_price = (!isNaN(upVal) && upVal > 0) ? round4(upVal) : '';
+    if (!unit_price && cost !== '' && cost > 0 && amount > 0) {
+      unit_price = round4(cost / amount);
+    }
+
     const data = {
       id,
       item_name,
       amount,
+      cost,
+      unit_price,
       category: document.getElementById('inv-cat').value,
       storage_zone: document.getElementById('inv-zone').value,
       buy_date: amount > 0 ? document.getElementById('inv-buy').value : '',
@@ -1554,7 +2077,7 @@
 
   async function zeroInventory(id, name) {
     if (!confirm(`確認「${name}」已用完？
-數量將歸零（保留食材與試算表單位設定）。`)) return;
+數量將歸零（保留食材、單位與參考單價設定）。`)) return;
     await postAction({ action: 'zeroInventory', id }, '更新為已用完...');
   }
 
@@ -1562,13 +2085,13 @@
     const activeCount = state.inventory.filter(i => (parseFloat(i.amount) || 0) > 0).length;
     if (!activeCount) return toast('目前已經沒有剩餘庫存');
     if (!confirm(`確定要將全部 ${activeCount} 項庫存數量歸零嗎？
-（會保留食材清單與 Google 試算表的單位設定）`)) return;
+（會保留食材清單、試算表單位與參考單價設定）`)) return;
     await postAction({ action: 'clearAllInventory' }, '正在清空庫存數量...');
   }
 
   // ====== 4. 食譜庫渲染 ======
   function renderRecipes() {
-    const cats = ['全部', '主食', '主菜', '配菜', '湯品'];
+    const cats = ['全部', ...RECIPE_CATS];
     document.getElementById('recipe-cat-pills').innerHTML = cats.map(c =>
       `<button class="pill ${state.recipeCat === c ? 'active' : ''}" onclick="state.recipeCat='${c}'; renderRecipes();">${c}</button>`
     ).join('');
@@ -1587,10 +2110,21 @@
     }
 
     el.innerHTML = filtered.map(r => {
+      const costInfo = calculateRecipeCost(r);
       const hasUnitDiff = parseIngredientsString(r.ingredients).some(ing => {
         const invU = getLockedUnitFromInventory(ing.name);
         return invU && ing.unit && normalizeUnit(invU) !== normalizeUnit(ing.unit);
       });
+
+      let costBadge = '<span class="badge badge-gray">💰 未設食材費用</span>';
+      if (costInfo.hasAnyPrice) {
+        if (costInfo.missingItems.length === 0) {
+          costBadge = `<span class="badge badge-amber">💰 約 $${formatMoney(costInfo.totalCost)}</span>`;
+        } else {
+          costBadge = `<span class="badge badge-amber">💰 約 $${formatMoney(costInfo.totalCost)}（缺 ${costInfo.missingItems.length} 項費用）</span>`;
+        }
+      }
+
       return `
         <div class="card">
           <div class="row">
@@ -1604,7 +2138,7 @@
             <span class="badge badge-green">${esc(r.category)}</span>
             <span class="badge badge-gray">${esc(r.pot_layer)}</span>
             <span class="badge badge-blue">外鍋 ${esc(r.water_cups)} 杯水</span>
-            <span class="badge badge-amber">建議 ${esc(r.storage_days)} 天內煮</span>
+            ${costBadge}
             ${hasUnitDiff ? '<span class="badge badge-red">⚠️ 單位與庫存不同，請點編輯確認</span>' : ''}
           </div>
           <div style="font-size:0.84rem; color:var(--muted); margin-top:6px;">食材：${esc(formatIngredientsSummary(r.ingredients))}</div>
@@ -1616,11 +2150,25 @@
   function openRecipeDetail(id) {
     const r = recipeById(id);
     if (!r) return;
-    const ingLines = parseIngredientsString(r.ingredients).map(item => {
-      const invU = getLockedUnitFromInventory(item.name);
-      const displayU = invU || item.unit || '';
-      return `<li>${esc(item.name)}：<strong>${esc(item.amount)} ${esc(displayU)}</strong></li>`;
+    const costInfo = calculateRecipeCost(r);
+
+    const ingLines = costInfo.breakdown.map(item => {
+      const costPart = item.subtotal !== null
+        ? `<span style="color:#92400e; margin-left:6px; font-size:0.85rem;">（約 $${formatMoney(item.subtotal)}）</span>`
+        : `<span style="color:var(--muted); margin-left:6px; font-size:0.8rem;">（未設費用）</span>`;
+      return `<li>${esc(item.name)}：<strong>${esc(item.amount)} ${esc(item.unit)}</strong>${costPart}</li>`;
     }).join('');
+
+    const totalCostBox = costInfo.hasAnyPrice
+      ? `<div class="cost-preview-box">
+           <span>💰 預估本道料理費用</span>
+           <strong>約 $${formatMoney(costInfo.totalCost)}</strong>
+           ${costInfo.missingItems.length ? `<div class="cost-preview-sub">尚未設定費用：${esc(costInfo.missingItems.join('、'))}</div>` : ''}
+         </div>`
+      : `<div class="cost-preview-box" style="background:#f3f4f6; border-color:#e5e7eb; color:var(--muted);">
+           <span>💰 尚無食材費用資料</span>
+           <span style="font-size:0.8rem;">請至「食材庫存」輸入費用</span>
+         </div>`;
 
     openModal(`
       <h3 style="margin-top:0;">${esc(r.name)}</h3>
@@ -1629,8 +2177,9 @@
         <span class="badge badge-gray">${esc(r.pot_layer)}</span>
         <span class="badge badge-blue">外鍋 ${esc(r.water_cups)} 杯水</span>
       </div>
-      <label>主要食材</label>
-      <ul style="margin:4px 0 10px; padding-left:20px; line-height:1.6;">${ingLines || '<li>尚未設定</li>'}</ul>
+      ${totalCostBox}
+      <label>主要食材與費用明細</label>
+      <ul style="margin:4px 0 10px; padding-left:20px; line-height:1.7;">${ingLines || '<li>尚未設定</li>'}</ul>
       <label>調味料</label>
       <div style="font-size:0.92rem;">${esc(r.seasonings || '無')}</div>
       <label>電鍋作法與備註</label>
@@ -1645,9 +2194,8 @@
   function openRecipeForm(id = '') {
     const r = recipeById(id) || {
       id: '', name: '', category: '配菜', pot_layer: '中層蒸盤', water_cups: 1,
-      ingredients: '', seasonings: '', steps: '', storage_days: 3
+      ingredients: '', seasonings: '', steps: ''
     };
-    const cats = ['主食', '主菜', '配菜', '湯品'];
     const layers = ['底層', '中層蒸盤', '上層蒸盤'];
     const parsedIngs = parseIngredientsString(r.ingredients);
     const initialRows = parsedIngs.length ? parsedIngs : [{ name: '', amount: '', unit: '' }];
@@ -1656,33 +2204,28 @@
       <h3 style="margin-top:0;">${id ? '編輯' : '新增'}個人食譜</h3>
       <label>菜名</label>
       <input id="rc-name" value="${esc(r.name)}" placeholder="例如：香菇雞腿肉炊飯" />
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <div style="display:grid; grid-template-columns:1fr 1fr 0.9fr; gap:8px;">
         <div>
           <label>分類</label>
-          <select id="rc-cat">${cats.map(c => `<option ${r.category===c?'selected':''}>${c}</option>`).join('')}</select>
+          <select id="rc-cat">${RECIPE_CATS.map(c => `<option ${r.category===c?'selected':''}>${c}</option>`).join('')}</select>
         </div>
         <div>
           <label>電鍋分層</label>
           <select id="rc-layer">${layers.map(l => `<option ${r.pot_layer===l?'selected':''}>${l}</option>`).join('')}</select>
         </div>
-      </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         <div>
-          <label>外鍋水量（杯）</label>
+          <label>外鍋水量(杯)</label>
           <input id="rc-water" type="number" step="0.5" value="${esc(r.water_cups)}" />
-        </div>
-        <div>
-          <label>建議幾天內煮</label>
-          <input id="rc-days" type="number" value="${esc(r.storage_days)}" />
         </div>
       </div>
 
       <label>食材清單</label>
-      <div class="ing-hint">🔒 食材單位將依據「食材庫存」的設定自動帶入且不可更動（如需更改單位，請至 Google 試算表「食材庫存」修改）。</div>
+      <div class="ing-hint">🔒 食材單位將依據「食材庫存」設定自動帶入不可更動，並即時換算每道料理費用。</div>
       <div id="rc-ing-rows" class="ing-rows-wrap">
         ${initialRows.map(item => buildIngredientRowHtml(item)).join('')}
       </div>
       <button type="button" class="btn btn-soft btn-sm btn-block" onclick="addIngredientRow()">＋ 新增一項食材</button>
+      <div id="rc-cost-preview" class="cost-preview-box"></div>
 
       <label>常備調味料</label>
       <input id="rc-sea" value="${esc(r.seasonings)}" placeholder="醬油1匙, 鹽少許" />
@@ -1693,6 +2236,8 @@
         <button class="btn btn-outline" onclick="closeModal()">取消</button>
       </div>
     `);
+
+    updateRecipeFormCostPreview();
   }
 
   async function submitRecipeForm(id) {
@@ -1706,7 +2251,6 @@
       category: document.getElementById('rc-cat').value,
       pot_layer: document.getElementById('rc-layer').value,
       water_cups: Number(document.getElementById('rc-water').value) || 1,
-      storage_days: Number(document.getElementById('rc-days').value) || 3,
       ingredients,
       seasonings: document.getElementById('rc-sea').value.trim(),
       steps: document.getElementById('rc-steps').value.trim()
