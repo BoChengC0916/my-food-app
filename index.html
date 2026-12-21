@@ -1388,8 +1388,7 @@
     const nextStatus = currentlyDone ? '待煮' : '已完成';
 
     if (currentlyDone) {
-      if (dishIds.length > 0 && !confirm(`確定將「${plan.day_label}」改回「待煮」嗎？
-系統會自動補回該日菜單的食材庫存。`)) {
+      if (dishIds.length > 0 && !confirm(`確定將「${plan.day_label}」改回「待煮」嗎？\n系統會自動補回該日菜單的食材庫存。`)) {
         return;
       }
       await postAction(
@@ -1454,8 +1453,7 @@
   async function clearAllPlans() {
     const hasAnyDishOrDone = state.weeklyPlan.some(p => getPlanDishIds(p).length > 0 || p.status === '已完成');
     if (!hasAnyDishOrDone) return toast('本週菜單目前已經是空的');
-    if (!confirm('確定要一次清空每天的菜單並重設為「待煮」嗎？
-（不會影響個人食譜庫與現有食材庫存）')) return;
+    if (!confirm('確定要一次清空每天的菜單並重設為「待煮」嗎？\n（不會影響個人食譜庫與現有食材庫存）')) return;
     await postAction({ action: 'clearAllPlans' }, '正在清空本週菜單...', '已清空本週所有菜單');
   }
 
@@ -2076,16 +2074,14 @@
   }
 
   async function zeroInventory(id, name) {
-    if (!confirm(`確認「${name}」已用完？
-數量將歸零（保留食材、單位與參考單價設定）。`)) return;
+    if (!confirm(`確認「${name}」已用完？\n數量將歸零（保留食材、單位與參考單價設定）。`)) return;
     await postAction({ action: 'zeroInventory', id }, '更新為已用完...');
   }
 
   async function clearAllInventory() {
     const activeCount = state.inventory.filter(i => (parseFloat(i.amount) || 0) > 0).length;
     if (!activeCount) return toast('目前已經沒有剩餘庫存');
-    if (!confirm(`確定要將全部 ${activeCount} 項庫存數量歸零嗎？
-（會保留食材清單、試算表單位與參考單價設定）`)) return;
+    if (!confirm(`確定要將全部 ${activeCount} 項庫存數量歸零嗎？\n（會保留食材清單、試算表單位與參考單價設定）`)) return;
     await postAction({ action: 'clearAllInventory' }, '正在清空庫存數量...');
   }
 
